@@ -1,0 +1,94 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Test helpers for the WebLab question type.
+ *
+ * @package    qtype_weblab
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+/**
+ * Test helper class for qtype_weblab.
+ *
+ * @package    qtype_weblab
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class qtype_weblab_test_helper extends question_test_helper {
+    /**
+     * List of available test question templates.
+     *
+     * @return string[]
+     */
+    public function get_test_questions(): array {
+        return ['grid'];
+    }
+
+    /**
+     * Configuration of the grid template.
+     *
+     * @return string
+     */
+    private static function grid_config(): string {
+        return json_encode([
+            'schema' => 'weblab-v1',
+            'files' => [
+                'html' => '<div class="grid"><div>1</div><div>2</div><div>3</div></div>',
+                'css' => ".grid {\n}\n",
+                'js' => '',
+            ],
+            'tabs' => ['html' => 'readonly', 'css' => 'editable', 'js' => 'hidden'],
+            'viewport' => 'desktop',
+            'libs' => [],
+            'assertions' => [],
+        ]);
+    }
+
+    /**
+     * Makes a qtype_weblab_question instance for unit tests.
+     *
+     * @return qtype_weblab_question
+     */
+    public function make_weblab_question_grid(): qtype_weblab_question {
+        question_bank::load_question_definition_classes('weblab');
+        $q = new qtype_weblab_question();
+        test_question_maker::initialise_a_question($q);
+        $q->name = 'WebLab grid';
+        $q->questiontext = 'Make a grid with three equal columns.';
+        $q->generalfeedback = 'Use display: grid and grid-template-columns.';
+        $q->config = self::grid_config();
+        $q->qtype = question_bank::get_qtype('weblab');
+        return $q;
+    }
+
+    /**
+     * Gets question form data for the Behat question generator.
+     *
+     * @return stdClass
+     */
+    public function get_weblab_question_form_data_grid(): stdClass {
+        $form = new stdClass();
+        $form->name = 'WebLab grid';
+        $form->questiontext = ['text' => 'Make a grid with three equal columns.', 'format' => FORMAT_HTML];
+        $form->defaultmark = 1.0;
+        $form->generalfeedback = ['text' => 'Use display: grid and grid-template-columns.', 'format' => FORMAT_HTML];
+        $form->config = self::grid_config();
+        $form->status = \core_question\local\bank\question_version_status::QUESTION_STATUS_READY;
+        return $form;
+    }
+}

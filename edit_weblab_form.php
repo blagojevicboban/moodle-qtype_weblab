@@ -1,0 +1,87 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Editing form for WebLab questions.
+ *
+ * @package    qtype_weblab
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+/**
+ * WebLab question editing form: the weblab-v1 configuration (the visual builder comes in phase 3b).
+ *
+ * @package    qtype_weblab
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class qtype_weblab_edit_form extends question_edit_form {
+    /** @var string Configuration of a new question. */
+    public const DEFAULT_CONFIG = '{"schema": "weblab-v1", "files": {"html": "", "css": "", "js": ""}, ' .
+        '"tabs": {"html": "editable", "css": "editable", "js": "editable"}, "viewport": "desktop", "libs": [], "assertions": []}';
+
+    /**
+     * Add the WebLab fields.
+     *
+     * @param MoodleQuickForm $mform
+     */
+    protected function definition_inner($mform) {
+        $mform->addElement('header', 'weblabheader', get_string('weblabheader', 'qtype_weblab'));
+        $mform->addElement(
+            'textarea',
+            'config',
+            get_string('config', 'qtype_weblab'),
+            ['rows' => 14, 'cols' => 80, 'class' => 'text-monospace']
+        );
+        $mform->setType('config', PARAM_RAW);
+        $mform->setDefault('config', self::DEFAULT_CONFIG);
+        $mform->addHelpButton('config', 'config', 'qtype_weblab');
+    }
+
+    /**
+     * Validate the configuration.
+     *
+     * @param array $fromform
+     * @param array $files
+     * @return array errors by field
+     */
+    public function validation($fromform, $files) {
+        $errors = parent::validation($fromform, $files);
+        $config = json_decode($fromform['config'] ?? '', true);
+        if (!is_array($config) || ($config['schema'] ?? '') !== 'weblab-v1') {
+            $errors['config'] = get_string('error_config', 'qtype_weblab');
+        } else {
+            foreach (qtype_weblab_question::FILES as $name) {
+                $content = $config['files'][$name] ?? '';
+                if (!is_string($content) || strlen($content) > qtype_weblab_question::MAX_FILE_BYTES) {
+                    $errors['config'] = get_string('error_file', 'qtype_weblab', $name);
+                    break;
+                }
+            }
+        }
+        return $errors;
+    }
+
+    /**
+     * Question type identifier.
+     *
+     * @return string
+     */
+    public function qtype(): string {
+        return 'weblab';
+    }
+}
