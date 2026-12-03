@@ -45,7 +45,7 @@
         "message": {"id": "wlb-0-message", "name": "message", "label": "Message", "value": "", "text": true}
     }
 }}
-<li class="qtype-weblab-bcheck card mb-2" data-region="check" data-index="{{index}}">
+<div class="qtype-weblab-bcheck card mb-2" role="group" aria-label="{{heading}}" data-region="check" data-index="{{index}}">
     <div class="card-body p-2">
         <div class="d-flex flex-wrap align-items-center mb-2">
             <h4 class="h6 mb-0 me-2 mr-2">{{heading}}: {{typelabel}}</h4>
@@ -65,4 +65,4 @@
             {{#message}}{{> qtype_weblab/builder_field }}{{/message}}
         </div>
     </div>
-</li>
+</div>

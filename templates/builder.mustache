@@ -45,9 +45,9 @@
     {{^badjson}}
     <h3 class="h5">{{#str}}builder_checks, qtype_weblab{{/str}}</h3>
     <p class="text-muted" data-region="nochecks" {{#haschecks}}hidden{{/haschecks}}>{{#str}}builder_nochecks, qtype_weblab{{/str}}</p>
-    <ol class="list-unstyled qtype-weblab-bchecks" data-region="checks">
+    <div class="qtype-weblab-bchecks" data-region="checks">
         {{#checks}}{{> qtype_weblab/builder_check }}{{/checks}}
-    </ol>
+    </div>
     <div class="d-flex flex-wrap align-items-end mb-3">
         <div class="me-2 mr-2">
             <label class="form-label small mb-1" for="{{uid}}-addtype">{{#str}}builder_addtype, qtype_weblab{{/str}}</label>
