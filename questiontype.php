@@ -45,15 +45,6 @@ class qtype_weblab extends question_type {
     }
 
     /**
-     * Responses are graded by the teacher until the checks arrive (phase 3).
-     *
-     * @return bool
-     */
-    public function is_manual_graded() {
-        return true;
-    }
-
-    /**
      * There is no single right answer to show in the response analysis.
      *
      * @param stdClass $questiondata

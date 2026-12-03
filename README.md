@@ -3,12 +3,52 @@
 Web programming questions: the student writes HTML, CSS and JavaScript and sees the page live in the secure WebLab
 preview (from `filter_weblab`), with a console and a Desktop / Tablet / Mobile width switch.
 
-**Status: 0.1.0 alpha (phase 0).** The response (the three files) is saved and graded by the teacher. Automatic
-checks (DOM, CSS, events, accessibility) with a server-side verifier come in phase 3.
+**Status: 0.2.0 alpha (phase 3).** A question with checks is graded automatically; a question without checks is
+graded by the teacher, like an essay. The review lists every check with its result.
+
+## Checks
+
+The checks are the `assertions` list of the weblab-v1 configuration (Question settings). They never reach the
+browser of the student: the page gets only what to measure, never the expected values.
+
+Checked on the server (PHP DOMDocument and a CSS parser), always count towards the mark:
+
+| type | fields | passes when |
+| --- | --- | --- |
+| `dom_exists` | `selector` | an element matches |
+| `dom_count` | `selector`, `expected` or `min` / `max` | the number of matches is in range |
+| `dom_text` | `selector`, `expected`, `match` (`equals`, `contains`, `regex`) | the text of the first match fits |
+| `dom_attr` | `selector`, `attribute`, `expected` (optional) | every match has the attribute (with that value) |
+| `a11y_check` | `rule`: `img_alt`, `input_label`, `heading_order`, `button_name`, `link_name`, `table_headers` | no element breaks the rule |
+| `css_rule_exists` | `selector`, `property`, `value`, `atrule` (each optional) | a rule in the CSS has them |
+
+Measured in the browser when the student submits (a hidden sandbox at the width of `viewport`: desktop 1200,
+tablet 768, mobile 375 px) and compared on the server:
+
+| type | fields |
+| --- | --- |
+| `css_computed` | `selector`, `property`, `expected`, `viewport` |
+| `css_computed_count` | `selector`, `property` (for example `grid-template-columns`), `expectedTracks`, `viewport` |
+| `js_function` | `name`, `args`, `expected` |
+| `js_interaction` | `actions` (`click` or `input` with `selector`, `value`), `check` (`selector`, `count` or `min`) |
+
+A browser measurement can be changed by a student who knows the browser tools, so browser checks are shown as
+information and do not count, unless the configuration has `"gradebrowser": true`.
+
+Every check can have `weight` (default 1) and `message` (shown instead of the generated description). The mark is
+the weighted share of passed checks.
+
+```json
+"assertions": [
+    {"type": "dom_count", "selector": ".grid > article", "expected": 3},
+    {"type": "css_rule_exists", "selector": ".grid", "property": "display", "value": "grid", "weight": 2},
+    {"type": "css_computed", "selector": ".grid", "property": "column-gap", "expected": "16px", "viewport": "mobile"}
+]
+```
 
 ## Requirements
 
-Moodle 4.5 to 5.3, PHP 8.2 or later, `filter_weblab` 0.1.0 or later.
+Moodle 4.5 to 5.3, PHP 8.2 or later, `filter_weblab` 0.3.0 or later.
 
 ## License
 

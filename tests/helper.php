@@ -36,7 +36,7 @@ class qtype_weblab_test_helper extends question_test_helper {
      * @return string[]
      */
     public function get_test_questions(): array {
-        return ['grid'];
+        return ['grid', 'checked'];
     }
 
     /**
@@ -57,6 +57,54 @@ class qtype_weblab_test_helper extends question_test_helper {
             'libs' => [],
             'assertions' => [],
         ]);
+    }
+
+    /**
+     * Configuration of the checked template: two server checks and one browser check.
+     *
+     * @param bool $gradebrowser whether the browser check counts
+     * @return string
+     */
+    public static function checked_config(bool $gradebrowser = false): string {
+        return json_encode([
+            'schema' => 'weblab-v1',
+            'files' => ['html' => '<section class="grid"></section>', 'css' => '', 'js' => ''],
+            'tabs' => ['html' => 'editable', 'css' => 'editable', 'js' => 'hidden'],
+            'viewport' => 'desktop',
+            'libs' => [],
+            'gradebrowser' => $gradebrowser,
+            'assertions' => [
+                ['type' => 'dom_count', 'selector' => '.grid > article', 'expected' => 3],
+                ['type' => 'css_rule_exists', 'selector' => '.grid', 'property' => 'display', 'value' => 'grid', 'weight' => 2,
+                    'message' => 'Use display: grid on .grid.'],
+                ['type' => 'css_computed', 'selector' => '.grid', 'property' => 'column-gap', 'expected' => '16px',
+                    'viewport' => 'mobile'],
+            ],
+        ]);
+    }
+
+    /**
+     * Makes the checked question.
+     *
+     * @return qtype_weblab_question
+     */
+    public function make_weblab_question_checked(): qtype_weblab_question {
+        $q = $this->make_weblab_question_grid();
+        $q->name = 'WebLab checked grid';
+        $q->config = self::checked_config();
+        return $q;
+    }
+
+    /**
+     * Form data of the checked question.
+     *
+     * @return stdClass
+     */
+    public function get_weblab_question_form_data_checked(): stdClass {
+        $form = $this->get_weblab_question_form_data_grid();
+        $form->name = 'WebLab checked grid';
+        $form->config = self::checked_config();
+        return $form;
     }
 
     /**

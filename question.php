@@ -26,16 +26,19 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->dirroot . '/question/type/questionbase.php');
 
+use qtype_weblab\local\verifier;
+
 /**
  * A question in which the student writes HTML, CSS and JavaScript with a live preview.
  *
- * Phase 0: the response is graded by the teacher; automatic checks come in phase 3.
+ * With checks that count towards the mark (server-verified checks, and browser checks when "gradebrowser" is on) the
+ * question is graded automatically; without them the teacher grades it.
  *
  * @package    qtype_weblab
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class qtype_weblab_question extends question_with_responses {
+class qtype_weblab_question extends question_graded_automatically {
     /** @var string weblab-v1 JSON: starting files, tabs, viewport, libraries and checks. */
     public $config = '';
 
@@ -45,6 +48,9 @@ class qtype_weblab_question extends question_with_responses {
     /** @var int Largest accepted size of one file in bytes (the same limit as the preview). */
     public const MAX_FILE_BYTES = 262144;
 
+    /** @var int Largest accepted size of the browser measurements in bytes. */
+    public const MAX_OBSERVATIONS_BYTES = 65536;
+
     /**
      * The configuration as an array.
      *
@@ -53,6 +59,62 @@ class qtype_weblab_question extends question_with_responses {
     public function get_config(): array {
         $config = json_decode($this->config ?: '[]', true);
         return is_array($config) ? $config : [];
+    }
+
+    /**
+     * The configuration the browser gets: everything except the checks, whose expected values stay on the server.
+     *
+     * @return array
+     */
+    public function get_client_config(): array {
+        $config = $this->get_config();
+        unset($config['assertions'], $config['gradebrowser']);
+        return $config;
+    }
+
+    /**
+     * The checks of the question.
+     *
+     * @return array
+     */
+    public function get_assertions(): array {
+        $assertions = $this->get_config()['assertions'] ?? [];
+        return is_array($assertions) ? array_values($assertions) : [];
+    }
+
+    /**
+     * Whether browser-reported checks count towards the mark.
+     *
+     * @return bool
+     */
+    public function grades_browser_checks(): bool {
+        return !empty($this->get_config()['gradebrowser']);
+    }
+
+    /**
+     * Whether some check counts towards the mark, so the question is graded automatically.
+     *
+     * @return bool
+     */
+    public function has_graded_checks(): bool {
+        foreach ($this->get_assertions() as $assertion) {
+            if (verifier::definition_error($assertion) !== null) {
+                continue;
+            }
+            if (in_array($assertion['type'], verifier::SERVER_TYPES, true) || $this->grades_browser_checks()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * What the browser has to measure (browser checks without their expected values).
+     *
+     * @return array
+     */
+    public function get_probes(): array {
+        return verifier::probes($this->get_assertions());
     }
 
     /**
@@ -70,23 +132,26 @@ class qtype_weblab_question extends question_with_responses {
     }
 
     /**
-     * Teacher grading.
+     * Automatic grading with checks, the teacher grades a question without them.
      *
      * @param question_attempt $qa
      * @param string $preferredbehaviour
      * @return question_behaviour
      */
     public function make_behaviour(question_attempt $qa, $preferredbehaviour) {
-        return question_engine::make_behaviour('manualgraded', $qa, $preferredbehaviour);
+        if (!$this->has_graded_checks()) {
+            return question_engine::make_behaviour('manualgraded', $qa, $preferredbehaviour);
+        }
+        return parent::make_behaviour($qa, $preferredbehaviour);
     }
 
     /**
-     * Expected response variables: the three files.
+     * Expected response variables: the three files and the browser measurements.
      *
      * @return array
      */
     public function get_expected_data(): array {
-        return ['html' => PARAM_RAW, 'css' => PARAM_RAW, 'js' => PARAM_RAW];
+        return ['html' => PARAM_RAW, 'css' => PARAM_RAW, 'js' => PARAM_RAW, 'observations' => PARAM_RAW];
     }
 
     /**
@@ -108,7 +173,7 @@ class qtype_weblab_question extends question_with_responses {
     }
 
     /**
-     * Same as complete: anything written can be graded by the teacher.
+     * Same as complete.
      *
      * @param array $response
      * @return bool
@@ -128,7 +193,7 @@ class qtype_weblab_question extends question_with_responses {
     }
 
     /**
-     * Are two responses the same?
+     * Are two responses the same? The measurements follow from the files, so only the files are compared.
      *
      * @param array $prevresponse
      * @param array $newresponse
@@ -141,6 +206,47 @@ class qtype_weblab_question extends question_with_responses {
             }
         }
         return true;
+    }
+
+    /**
+     * The browser measurements of a response.
+     *
+     * @param array $response
+     * @return array by check index
+     */
+    public static function get_observations(array $response): array {
+        $raw = $response['observations'] ?? '';
+        if (!is_string($raw) || $raw === '' || strlen($raw) > self::MAX_OBSERVATIONS_BYTES) {
+            return [];
+        }
+        $data = json_decode($raw, true);
+        return is_array($data) ? $data : [];
+    }
+
+    /**
+     * Run the checks on a response.
+     *
+     * @param array $response
+     * @return array see verifier::run()
+     */
+    public function evaluate(array $response): array {
+        $files = [];
+        foreach (self::FILES as $name) {
+            $files[$name] = is_string($response[$name] ?? null) ? $response[$name] : '';
+        }
+        $verifier = new verifier($files);
+        return $verifier->run($this->get_assertions(), self::get_observations($response), $this->grades_browser_checks());
+    }
+
+    /**
+     * Grade a response by its checks.
+     *
+     * @param array $response
+     * @return array [fraction, question_state]
+     */
+    public function grade_response(array $response): array {
+        $fraction = $this->evaluate($response)['fraction'] ?? 0.0;
+        return [$fraction, question_state::graded_state_for_fraction($fraction)];
     }
 
     /**
@@ -163,9 +269,9 @@ class qtype_weblab_question extends question_with_responses {
     /**
      * There is no single correct page.
      *
-     * @return array
+     * @return array|null
      */
-    public function get_correct_response(): array {
-        return [];
+    public function get_correct_response(): ?array {
+        return null;
     }
 }

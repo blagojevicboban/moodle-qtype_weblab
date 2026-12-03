@@ -59,7 +59,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Phase 0 questions are graded by the teacher.
+     * A question without checks is graded by the teacher.
      */
     public function test_manual_behaviour(): void {
         $q = test_question_maker::make_question('weblab', 'grid');
@@ -68,5 +68,163 @@ final class question_test extends \advanced_testcase {
         $slot = $quba->add_question($q);
         $quba->start_question($slot);
         $this->assertSame('manualgraded', $quba->get_question_attempt($slot)->get_behaviour_name());
+    }
+
+    /**
+     * Start an attempt at the checked question.
+     *
+     * @param bool $gradebrowser
+     * @param string $behaviour
+     * @return array [question_usage_by_activity, slot]
+     */
+    private function start_checked(bool $gradebrowser = false, string $behaviour = 'deferredfeedback'): array {
+        $q = test_question_maker::make_question('weblab', 'checked');
+        $q->config = \qtype_weblab_test_helper::checked_config($gradebrowser);
+        $quba = question_engine::make_questions_usage_by_activity('qtype_weblab', \context_system::instance());
+        $quba->set_preferred_behaviour($behaviour);
+        $slot = $quba->add_question($q, 1.0);
+        $quba->start_question($slot);
+        return [$quba, $slot];
+    }
+
+    /**
+     * The browser never gets the checks: no expected values, only what to measure.
+     */
+    public function test_client_config_hides_checks(): void {
+        $q = test_question_maker::make_question('weblab', 'checked');
+        $client = json_encode($q->get_client_config());
+        $this->assertStringNotContainsString('assertions', $client);
+        $this->assertStringNotContainsString('gradebrowser', $client);
+        $probes = $q->get_probes();
+        $this->assertSame([2], array_keys($probes));
+        $this->assertStringNotContainsString('16px', json_encode($probes));
+        $this->assertTrue($q->has_graded_checks());
+    }
+
+    /**
+     * Server checks grade the response automatically; the browser check is informative by default.
+     */
+    public function test_automatic_grading(): void {
+        [$quba, $slot] = $this->start_checked();
+        $this->assertSame('deferredfeedback', $quba->get_question_attempt($slot)->get_behaviour_name());
+        $html = '<section class="grid"><article></article><article></article><article></article></section>';
+        $quba->process_action($slot, ['html' => $html, 'css' => '.grid { display: grid; }', 'js' => '',
+            'observations' => json_encode([2 => ['value' => '8px']])]);
+        $quba->finish_all_questions();
+        $this->assertEqualsWithDelta(1.0, $quba->get_question_fraction($slot), 1e-9);
+
+        [$quba, $slot] = $this->start_checked();
+        $quba->process_action($slot, ['html' => $html, 'css' => '.grid { display: flex; }', 'js' => '']);
+        $quba->finish_all_questions();
+        $this->assertEqualsWithDelta(1 / 3, $quba->get_question_fraction($slot), 1e-9);
+    }
+
+    /**
+     * With gradebrowser the browser measurement counts, compared with the expected value on the server.
+     */
+    public function test_browser_grading(): void {
+        $html = '<section class="grid"><article></article><article></article><article></article></section>';
+        foreach (['16px' => 1.0, '8px' => 0.75] as $gap => $fraction) {
+            [$quba, $slot] = $this->start_checked(true);
+            $quba->process_action($slot, ['html' => $html, 'css' => '.grid { display: grid; }', 'js' => '',
+                'observations' => json_encode([2 => ['value' => $gap]])]);
+            $quba->finish_all_questions();
+            $this->assertEqualsWithDelta($fraction, $quba->get_question_fraction($slot), 1e-9, $gap);
+        }
+        $q = test_question_maker::make_question('weblab', 'checked');
+        $this->assertSame([], $q::get_observations(['observations' => 'not json']));
+        $this->assertSame([], $q::get_observations(['observations' => str_repeat('x', 70000)]));
+    }
+
+    /**
+     * The review lists every check with its result; the teacher message replaces the generated description.
+     */
+    public function test_feedback(): void {
+        $this->resetAfterTest();
+        [$quba, $slot] = $this->start_checked(false, 'interactive');
+        $quba->process_action($slot, ['html' => '<section class="grid"><article></article></section>',
+            'css' => '.grid { display: block; }', 'js' => '', '-submit' => 1]);
+        $options = new \question_display_options();
+        $html = $quba->render_question($slot, $options);
+        $this->assertStringContainsString('Checks passed: 0 of 3', $html);
+        $this->assertStringContainsString('Number of .grid &gt; article elements: 3.', $html);
+        $this->assertStringContainsString('Found: 1', $html);
+        $this->assertStringContainsString('Use display: grid on .grid.', $html);
+        $this->assertStringContainsString('data-status="notmeasured"', $html);
+        $this->assertStringContainsString('do not count towards the mark', $html);
+    }
+
+    /**
+     * Generated descriptions of every check type.
+     */
+    public function test_descriptions(): void {
+        $d = fn(array $a) => \qtype_weblab_renderer::describe($a);
+        $this->assertSame('The page contains nav a.', $d(['type' => 'dom_exists', 'selector' => 'nav a']));
+        $this->assertSame('Number of li elements: at least 2.', $d(['type' => 'dom_count', 'selector' => 'li', 'min' => 2]));
+        $this->assertSame('Number of li elements: 1 to 3.', $d(['type' => 'dom_count', 'selector' => 'li', 'min' => 1,
+            'max' => 3]));
+        $this->assertSame('The text of h1 contains "Shop".', $d(['type' => 'dom_text', 'selector' => 'h1', 'expected' => 'Shop',
+            'match' => 'contains']));
+        $this->assertSame('Every img element has the attribute alt.', $d(['type' => 'dom_attr', 'selector' => 'img',
+            'attribute' => 'alt']));
+        $this->assertSame('Accessibility: every image has alt text.', $d(['type' => 'a11y_check', 'rule' => 'img_alt']));
+        $this->assertSame('The CSS has the rule @media (min-width: 768px) { .grid { display: grid } }.', $d([
+            'type' => 'css_rule_exists', 'atrule' => '@media (min-width: 768px)', 'selector' => '.grid',
+            'property' => 'display', 'value' => 'grid']));
+        $this->assertSame('The CSS has the rule ... { ...: var(-- }.', $d(['type' => 'css_rule_exists', 'value' => 'var(--']));
+        $this->assertSame('At the Mobile (375 px) width, gap of .grid is 16px.', $d(['type' => 'css_computed',
+            'selector' => '.grid', 'property' => 'gap', 'expected' => '16px', 'viewport' => 'mobile']));
+        $this->assertSame('formatPrice(1200, "RSD") returns "1.200 RSD".', $d(['type' => 'js_function',
+            'name' => 'formatPrice', 'args' => [1200, 'RSD'], 'expected' => '1.200 RSD']));
+        $this->assertSame('After the actions the page has 1 li elements.', $d(['type' => 'js_interaction',
+            'actions' => [], 'check' => ['selector' => 'li', 'count' => 1]]));
+    }
+
+    /**
+     * The configuration with its checks survives a course backup and restore.
+     */
+    public function test_backup_restore(): void {
+        global $CFG, $DB, $USER;
+        require_once($CFG->dirroot . '/backup/util/includes/backup_includes.php');
+        require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category(['contextid' => \context_course::instance($course->id)->id]);
+        $question = $generator->create_question('weblab', 'checked', ['category' => $category->id]);
+        $config = $DB->get_field('qtype_weblab_options', 'config', ['questionid' => $question->id]);
+        $this->assertStringContainsString('css_rule_exists', $config);
+
+        $bc = new \backup_controller(
+            \backup::TYPE_1COURSE,
+            $course->id,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_IMPORT,
+            $USER->id
+        );
+        $backupid = $bc->get_backupid();
+        $bc->execute_plan();
+        $bc->destroy();
+        $newcourseid = \restore_dbops::create_new_course('Restored', 'R1', $course->category);
+        $rc = new \restore_controller(
+            $backupid,
+            $newcourseid,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_IMPORT,
+            $USER->id,
+            \backup::TARGET_NEW_COURSE
+        );
+        $rc->execute_precheck();
+        $rc->execute_plan();
+        $rc->destroy();
+
+        $restored = $DB->get_records_sql("SELECT o.config
+                                            FROM {qtype_weblab_options} o
+                                            JOIN {question} q ON q.id = o.questionid
+                                           WHERE q.name = ? AND q.id <> ?", ['WebLab checked grid', $question->id]);
+        $this->assertCount(1, $restored);
+        $this->assertSame($config, reset($restored)->config);
     }
 }

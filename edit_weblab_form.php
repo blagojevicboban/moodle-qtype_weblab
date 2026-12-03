@@ -72,6 +72,21 @@ class qtype_weblab_edit_form extends question_edit_form {
                     break;
                 }
             }
+            $assertions = $config['assertions'] ?? [];
+            if (!isset($errors['config']) && !is_array($assertions)) {
+                $errors['config'] = get_string('error_assertions', 'qtype_weblab');
+            } else if (!isset($errors['config'])) {
+                foreach (array_values($assertions) as $i => $assertion) {
+                    $problem = \qtype_weblab\local\verifier::definition_error($assertion);
+                    if ($problem !== null) {
+                        $errors['config'] = get_string('error_check', 'qtype_weblab', [
+                            'number' => $i + 1,
+                            'problem' => get_string($problem, 'qtype_weblab'),
+                        ]);
+                        break;
+                    }
+                }
+            }
         }
         return $errors;
     }
