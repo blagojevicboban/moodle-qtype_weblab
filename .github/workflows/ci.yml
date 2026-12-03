@@ -3,6 +3,16 @@ name: Moodle Plugin CI
 on: [push, pull_request]
 
 jobs:
+  js-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run unit tests
+        run: node --test tests/*.test.mjs
+
   # Needs filter_weblab, which is private until the first release: set the repository variable
   # WEBLAB_MOODLE_CI to true when the filter repository is public.
   test:

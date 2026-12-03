@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 (2026120302), 2026-12-03
+
+- Phase 3b: visual check builder in the editing form. Add checks by type, fill in their fields, move or remove them,
+  switch browser grading on; the configuration JSON stays the single source and a hand edit rebuilds the builder.
+- Solution test: the teacher writes a solution in the form and runs the checks on it (server checks, browser
+  measurements in hidden frames, then the server compares them); the result lists every check with the value found and
+  the mark. The solution is saved in the configuration and stripped from what students get.
+- New external function qtype_weblab_run_checks (question editing capability).
+- Node unit tests of the check model in CI.
+
 ## 0.2.0 (2026120301), 2026-12-03
 
 - Phase 3: automatic grading with checks ("assertions" in the configuration). Server checks with PHP DOMDocument and

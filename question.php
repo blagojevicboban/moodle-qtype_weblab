@@ -68,7 +68,7 @@ class qtype_weblab_question extends question_graded_automatically {
      */
     public function get_client_config(): array {
         $config = $this->get_config();
-        unset($config['assertions'], $config['gradebrowser']);
+        unset($config['assertions'], $config['gradebrowser'], $config['solution']);
         return $config;
     }
 

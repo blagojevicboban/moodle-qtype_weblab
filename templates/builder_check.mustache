@@ -1,0 +1,68 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_weblab/builder_check
+
+    One check in the check builder of the editing form.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Context variables required for this template:
+    * index - position of the check in the list (from 0)
+    * heading - "Check 1"
+    * typelabel - name of the check type
+    * browser - measured in the browser
+    * first, last - first or last check (no move up or down)
+    * uplabel, downlabel, removelabel - labels of the buttons
+    * fields - fields of the check: id, name, label, value, required, and one of text, number, textarea, checkbox
+      (with checked) or select (with options: value, label, selected)
+    * weight, message - common fields, as fields
+
+    Example context (json):
+    {
+        "index": 0, "heading": "Check 1", "typelabel": "Number of elements", "browser": false, "first": true,
+        "last": true, "uplabel": "Move check 1 up", "downlabel": "Move check 1 down", "removelabel": "Remove check 1",
+        "fields": [
+            {"id": "wlb-0-selector", "name": "selector", "label": "CSS selector", "value": "li", "required": true,
+             "text": true}
+        ],
+        "weight": {"id": "wlb-0-weight", "name": "weight", "label": "Weight", "value": "", "number": true},
+        "message": {"id": "wlb-0-message", "name": "message", "label": "Message", "value": "", "text": true}
+    }
+}}
+<li class="qtype-weblab-bcheck card mb-2" data-region="check" data-index="{{index}}">
+    <div class="card-body p-2">
+        <div class="d-flex flex-wrap align-items-center mb-2">
+            <h4 class="h6 mb-0 me-2 mr-2">{{heading}}: {{typelabel}}</h4>
+            {{#browser}}<span class="badge bg-secondary badge-secondary">{{#str}}source_browser, qtype_weblab{{/str}}</span>{{/browser}}
+            <span class="ms-auto ml-auto">
+                <button type="button" class="btn btn-sm btn-link" data-action="up" title="{{uplabel}}"
+                    {{#first}}disabled{{/first}}>{{#pix}}t/up, core, {{uplabel}}{{/pix}}</button>
+                <button type="button" class="btn btn-sm btn-link" data-action="down" title="{{downlabel}}"
+                    {{#last}}disabled{{/last}}>{{#pix}}t/down, core, {{downlabel}}{{/pix}}</button>
+                <button type="button" class="btn btn-sm btn-link" data-action="remove" title="{{removelabel}}"
+                    >{{#pix}}t/delete, core, {{removelabel}}{{/pix}}</button>
+            </span>
+        </div>
+        <div class="row">
+            {{#fields}}{{> qtype_weblab/builder_field }}{{/fields}}
+            {{#weight}}{{> qtype_weblab/builder_field }}{{/weight}}
+            {{#message}}{{> qtype_weblab/builder_field }}{{/message}}
+        </div>
+    </div>
+</li>

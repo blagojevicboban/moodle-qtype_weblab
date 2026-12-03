@@ -3,8 +3,18 @@
 Web programming questions: the student writes HTML, CSS and JavaScript and sees the page live in the secure WebLab
 preview (from `filter_weblab`), with a console and a Desktop / Tablet / Mobile width switch.
 
-**Status: 0.2.0 alpha (phase 3).** A question with checks is graded automatically; a question without checks is
+**Status: 0.3.0 alpha (phase 3b).** A question with checks is graded automatically; a question without checks is
 graded by the teacher, like an essay. The review lists every check with its result.
+
+## Check builder and solution test
+
+The editing form has a visual builder above the configuration field: add a check by its type, fill in its fields
+(selector, expected value, width, weight, message), move or remove it, and switch on browser grading. Every change is
+written into the configuration JSON, and a hand edit of the JSON rebuilds the builder.
+
+Under the builder, write a solution as a student would and press Run the checks: the server checks run at once, the
+browser checks are measured in hidden frames at their widths, and the result shows every check with the value found and
+the mark. The solution is saved with the question (key `solution`) and is never sent to students.
 
 ## Checks
 

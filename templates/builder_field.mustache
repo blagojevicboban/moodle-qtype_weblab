@@ -1,0 +1,56 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_weblab/builder_field
+
+    One field of a check in the check builder.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Context variables required for this template:
+    * id, name, label, value
+    * required - the check needs a value
+    * text, number, textarea, checkbox (with checked) or select (with options: value, label, selected)
+
+    Example context (json):
+    {
+        "id": "wlb-0-match", "name": "match", "label": "Comparison", "value": "contains", "select": true,
+        "options": [{"value": "equals", "label": "Equals", "selected": false},
+                    {"value": "contains", "label": "Contains", "selected": true}]
+    }
+}}
+<div class="{{#textarea}}col-12{{/textarea}}{{^textarea}}col-md-6{{/textarea}} mb-2">
+    {{#checkbox}}
+    <div class="form-check mt-md-4">
+        <input type="checkbox" class="form-check-input" id="{{id}}" data-field="{{name}}" {{#checked}}checked{{/checked}}>
+        <label class="form-check-label" for="{{id}}">{{label}}</label>
+    </div>
+    {{/checkbox}}
+    {{^checkbox}}
+    <label class="form-label small mb-1" for="{{id}}">{{label}}{{#required}} *{{/required}}</label>
+    {{#text}}<input type="text" class="form-control form-control-sm" id="{{id}}" data-field="{{name}}" value="{{value}}"
+        {{#required}}aria-required="true"{{/required}} spellcheck="false">{{/text}}
+    {{#number}}<input type="number" class="form-control form-control-sm" id="{{id}}" data-field="{{name}}" value="{{value}}"
+        step="any" {{#required}}aria-required="true"{{/required}}>{{/number}}
+    {{#textarea}}<textarea class="form-control form-control-sm text-monospace" id="{{id}}" data-field="{{name}}" rows="3"
+        {{#required}}aria-required="true"{{/required}} spellcheck="false">{{value}}</textarea>{{/textarea}}
+    {{#select}}<select class="form-select form-select-sm custom-select custom-select-sm" id="{{id}}" data-field="{{name}}">
+        {{#options}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/options}}
+    </select>{{/select}}
+    {{/checkbox}}
+</div>

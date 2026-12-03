@@ -40,7 +40,15 @@ class qtype_weblab_edit_form extends question_edit_form {
      * @param MoodleQuickForm $mform
      */
     protected function definition_inner($mform) {
+        global $PAGE;
         $mform->addElement('header', 'weblabheader', get_string('weblabheader', 'qtype_weblab'));
+        $mform->setExpanded('weblabheader');
+        // The visual builder of the checks and the solution test (qtype_weblab/edit) work on the configuration below.
+        $mform->addElement('html', html_writer::div('', 'qtype-weblab-builder', ['data-region' => 'qtype-weblab-builder']));
+        $PAGE->requires->js_call_amd('qtype_weblab/edit', 'init', [[
+            'contextid' => $this->context->id,
+            'allowedLibs' => \filter_weblab\text_filter::allowed_libs(),
+        ]]);
         $mform->addElement(
             'textarea',
             'config',
@@ -69,6 +77,17 @@ class qtype_weblab_edit_form extends question_edit_form {
                 $content = $config['files'][$name] ?? '';
                 if (!is_string($content) || strlen($content) > qtype_weblab_question::MAX_FILE_BYTES) {
                     $errors['config'] = get_string('error_file', 'qtype_weblab', $name);
+                    break;
+                }
+            }
+            $solution = $config['solution'] ?? [];
+            if (!isset($errors['config']) && !is_array($solution)) {
+                $errors['config'] = get_string('error_solution', 'qtype_weblab');
+            }
+            foreach (is_array($solution) && !isset($errors['config']) ? qtype_weblab_question::FILES : [] as $name) {
+                $content = $solution[$name] ?? '';
+                if (!is_string($content) || strlen($content) > qtype_weblab_question::MAX_FILE_BYTES) {
+                    $errors['config'] = get_string('error_solution', 'qtype_weblab');
                     break;
                 }
             }

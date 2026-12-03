@@ -1,0 +1,81 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_weblab/builder
+
+    The check builder and the solution test of the WebLab editing form. It edits the "assertions", "gradebrowser"
+    and "solution" keys of the configuration field below it.
+
+    @copyright  2026 Boban Blagojević
+    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Context variables required for this template:
+    * uid - prefix of element ids
+    * badjson - the configuration is not valid JSON (only the notice is shown)
+    * gradebrowser - browser checks count towards the mark
+    * checks - the checks (see qtype_weblab/builder_check)
+    * haschecks - there is at least one check
+    * servertypes, browsertypes - check types for the Add select: value, label
+
+    Example context (json):
+    {
+        "uid": "wlb", "badjson": false, "gradebrowser": false, "checks": [], "haschecks": false,
+        "servertypes": [{"value": "dom_exists", "label": "Element exists"}],
+        "browsertypes": [{"value": "css_computed", "label": "Computed style"}]
+    }
+}}
+<div class="qtype-weblab-builderui" data-region="builder">
+    {{#badjson}}
+    <div class="alert alert-warning">{{#str}}builder_badjson, qtype_weblab{{/str}}</div>
+    {{/badjson}}
+    {{^badjson}}
+    <h3 class="h5">{{#str}}builder_checks, qtype_weblab{{/str}}</h3>
+    <p class="text-muted" data-region="nochecks" {{#haschecks}}hidden{{/haschecks}}>{{#str}}builder_nochecks, qtype_weblab{{/str}}</p>
+    <ol class="list-unstyled qtype-weblab-bchecks" data-region="checks">
+        {{#checks}}{{> qtype_weblab/builder_check }}{{/checks}}
+    </ol>
+    <div class="d-flex flex-wrap align-items-end mb-3">
+        <div class="me-2 mr-2">
+            <label class="form-label small mb-1" for="{{uid}}-addtype">{{#str}}builder_addtype, qtype_weblab{{/str}}</label>
+            <select class="form-select form-select-sm custom-select custom-select-sm" id="{{uid}}-addtype" data-region="addtype">
+                <optgroup label="{{#str}}builder_server, qtype_weblab{{/str}}">
+                    {{#servertypes}}<option value="{{value}}">{{label}}</option>{{/servertypes}}
+                </optgroup>
+                <optgroup label="{{#str}}builder_browser, qtype_weblab{{/str}}">
+                    {{#browsertypes}}<option value="{{value}}">{{label}}</option>{{/browsertypes}}
+                </optgroup>
+            </select>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="add">{{#str}}builder_add, qtype_weblab{{/str}}</button>
+    </div>
+    <div class="form-check mb-1">
+        <input type="checkbox" class="form-check-input" id="{{uid}}-gradebrowser" data-action="gradebrowser"
+            aria-describedby="{{uid}}-gradebrowser-desc" {{#gradebrowser}}checked{{/gradebrowser}}>
+        <label class="form-check-label" for="{{uid}}-gradebrowser">{{#str}}builder_gradebrowser, qtype_weblab{{/str}}</label>
+    </div>
+    <p class="small text-muted" id="{{uid}}-gradebrowser-desc">{{#str}}builder_gradebrowser_desc, qtype_weblab{{/str}}</p>
+
+    <h3 class="h5 mt-3">{{#str}}builder_solution, qtype_weblab{{/str}}</h3>
+    <p class="small text-muted">{{#str}}builder_solution_desc, qtype_weblab{{/str}}</p>
+    <div class="qtype-weblab-solution" data-region="solution"></div>
+    <div class="mt-2 mb-2">
+        <button type="button" class="btn btn-primary btn-sm" data-action="runchecks">{{#str}}builder_run, qtype_weblab{{/str}}</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="resetsolution">{{#str}}builder_reset, qtype_weblab{{/str}}</button>
+    </div>
+    <div data-region="results" aria-live="polite"></div>
+    {{/badjson}}
+</div>
