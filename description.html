@@ -1,0 +1,54 @@
+<div>
+  <p><strong>WebLab question type</strong></p>
+  <p><em>Web programming quiz questions where students write HTML, CSS and JavaScript with a live sandboxed preview and automatic grading.</em></p>
+  <div>
+    <a href="https://github.com/blagojevicboban/moodle-qtype_weblab/actions/workflows/ci.yml" target="_blank" rel="noreferrer noopener"><img src="https://github.com/blagojevicboban/moodle-qtype_weblab/actions/workflows/ci.yml/badge.svg" alt="Moodle Plugin CI"></a>
+    <a href="https://moodle.org" target="_blank" rel="noreferrer noopener"><img src="https://img.shields.io/badge/Moodle-4.5%20to%205.3-orange.svg" alt="Moodle 4.5 to 5.3"></a>
+    <a href="https://github.com/blagojevicboban/moodle-qtype_weblab" target="_blank" rel="noreferrer noopener"><img src="https://img.shields.io/badge/License-GPL%20v3-blue.svg" alt="License GPL v3"></a>
+  </div>
+
+  <p><strong>Live demo:</strong> try the plugins on <a href="https://demo.codelabedu.com" target="_blank" rel="noreferrer noopener">demo.codelabedu.com</a>. Log in as a guest, or use the demo accounts <strong>teacher</strong> and <strong>student</strong> (to take the quizzes), password <strong>Demo-2026</strong>. Everything is reset every night.</p>
+
+  <hr>
+  <p><strong>What's new in 0.3.0</strong></p>
+  <ul>
+    <li><strong>Visual check builder:</strong> add, edit, reorder and remove grading checks directly in the question form without writing JSON by hand.</li>
+    <li><strong>Solution test in the form:</strong> write a reference solution as a student would and run all server and browser checks to verify the mark before saving.</li>
+    <li><strong>Hidden teacher solution:</strong> the saved solution stays on the server and is never sent to the student's browser.</li>
+  </ul>
+
+  <hr>
+  <p><strong>Features</strong></p>
+  <ul>
+    <li><strong>Live sandboxed editor in quizzes:</strong> students write HTML, CSS and JavaScript in the WebLab CodeMirror editor with a live preview, console, Desktop / Tablet / Mobile width switch and layout/accessibility tools.</li>
+    <li><strong>Server-verified checks:</strong> PHP evaluates DOM structure (<code>dom_exists</code>, <code>dom_count</code>, <code>dom_text</code>, <code>dom_attr</code>), six accessibility rules (<code>a11y_check</code>) and CSS rules (<code>css_rule_exists</code>) independently on the server.</li>
+    <li><strong>Browser-measured checks:</strong> measures computed CSS styles and grid tracks at Desktop, Tablet or Mobile widths (<code>css_computed</code>, <code>css_computed_count</code>), JavaScript function outputs (<code>js_function</code>) and DOM state after clicks or input (<code>js_interaction</code>), then compares results on the server.</li>
+    <li><strong>Exam security:</strong> expected values, teacher messages and reference solutions never reach the student page; browser checks are informational unless explicitly enabled for grading.</li>
+    <li><strong>Automatic or manual grading:</strong> questions with checks are graded automatically with per-check weights and detailed feedback in review; questions without checks are graded manually like an essay.</li>
+    <li><strong>Moodle standards:</strong> supports backup and restore, Moodle XML import and export, PHPUnit tests and the Moodle Privacy API.</li>
+    <li><strong>Translatable:</strong> ships with English and Serbian (Latin and Cyrillic) strings, ready for AMOS.</li>
+  </ul>
+
+  <hr>
+  <p><strong>The WebLab plugins</strong></p>
+  <ul>
+    <li><strong><a href="https://marketplace.moodle.com/plugins/filter_weblab" target="_blank" rel="noreferrer noopener">WebLab (HTML, CSS and JavaScript sandbox)</a></strong> (filter_weblab): provides the editor, sandboxed preview and browser probes; required.</li>
+    <li><strong><a href="https://marketplace.moodle.com/plugins/tiny_weblab" target="_blank" rel="noreferrer noopener">WebLab button for TinyMCE</a></strong> (tiny_weblab): inserts interactive exercises in any Moodle text.</li>
+    <li><strong><a href="https://marketplace.moodle.com/plugins/qtype_weblab" target="_blank" rel="noreferrer noopener">WebLab question type</a></strong> (this plugin): web programming quiz questions with automatic grading.</li>
+  </ul>
+
+  <hr>
+  <p><strong>Requirements</strong></p>
+  <ul>
+    <li><strong>Moodle:</strong> 4.5 LTS to 5.3, PHP 8.2 or later.</li>
+    <li><strong>filter_weblab:</strong> 0.3.0 or newer.</li>
+  </ul>
+
+  <hr>
+  <p><strong>Privacy</strong></p>
+  <p>The plugin stores no personal data beyond the quiz attempts managed by Moodle and sends nothing to external services; it implements the Moodle Privacy API.</p>
+
+  <hr>
+  <p><strong>About</strong></p>
+  <p>Includes English and Serbian (Latin and Cyrillic) translations. Source code, issues and changelog are in the <a href="https://github.com/blagojevicboban/moodle-qtype_weblab" target="_blank" rel="noreferrer noopener">GitHub repository</a>. Released under the GNU GPL v3 or later.</p>
+</div>
