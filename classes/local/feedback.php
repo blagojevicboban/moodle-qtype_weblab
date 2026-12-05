@@ -86,6 +86,22 @@ class feedback {
      * @return string
      */
     public static function describe(array $a): string {
+        $text = self::describe_check($a);
+        // A check of a page of a site other than index.html, or of one style sheet, says which file it means.
+        $file = $a['file'] ?? site::HOME;
+        if ($file === site::HOME || $a['type'] === 'link_resolves') {
+            return $text;
+        }
+        return get_string('check_infile', 'qtype_weblab', ['file' => $file, 'check' => $text]);
+    }
+
+    /**
+     * The sentence of a check without the name of its file.
+     *
+     * @param array $a the check
+     * @return string
+     */
+    private static function describe_check(array $a): string {
         $viewport = get_string('viewport_' . ($a['viewport'] ?? 'desktop'), 'filter_weblab');
         $data = [
             'selector' => $a['selector'] ?? '',
@@ -95,6 +111,15 @@ class feedback {
             'viewport' => $viewport,
         ];
         switch ($a['type']) {
+            case 'link_resolves':
+                return get_string('check_link_resolves', 'qtype_weblab', [
+                    'selector' => !empty($a['selector']) ? $a['selector'] : 'a[href]',
+                    'file' => $a['file'] ?? site::HOME,
+                ]);
+            case 'same_element_on_pages':
+                $pages = isset($a['pages']) ? implode(', ', $a['pages']) : get_string('allpages', 'qtype_weblab');
+                $key = ($a['compare'] ?? 'markup') === 'text' ? 'check_same_text' : 'check_same_element';
+                return get_string($key, 'qtype_weblab', ['selector' => $a['selector'], 'pages' => $pages]);
             case 'dom_count':
                 if (isset($a['expected'])) {
                     $data['range'] = (string) $a['expected'];

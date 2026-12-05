@@ -56,23 +56,32 @@ export const FIELDS = {
     colour: {kind: 'text', key: 'expected', required: true},
     tolerance: {kind: 'number'},
     allow: {kind: 'list'},
+    file: {kind: 'text'},
+    linkselector: {kind: 'text', key: 'selector'},
+    pages: {kind: 'list'},
+    compare: {kind: 'select', options: ['markup', 'text']},
 };
 
-/** Check types in the order of the builder, with their fields. */
+/**
+ * Check types in the order of the builder, with their fields. A type with "site" and the field "file" belong to a site
+ * of several files (see fieldsOf).
+ */
 export const TYPES = [
-    {type: 'dom_exists', source: 'server', fields: ['selector']},
-    {type: 'dom_count', source: 'server', fields: ['selector', 'count', 'min', 'max']},
-    {type: 'dom_text', source: 'server', fields: ['selector', 'expected', 'match', 'ignorecase']},
-    {type: 'dom_attr', source: 'server', fields: ['selector', 'attribute', 'expected']},
-    {type: 'a11y_check', source: 'server', fields: ['rule']},
-    {type: 'css_rule_exists', source: 'server', fields: ['atrule', 'selector', 'property', 'value']},
-    {type: 'html_valid', source: 'server', fields: ['allow']},
-    {type: 'css_computed', source: 'browser', fields: ['selector', 'property', 'expected', 'viewport']},
-    {type: 'css_computed_count', source: 'browser', fields: ['selector', 'property', 'expectedtracks', 'viewport']},
-    {type: 'js_function', source: 'browser', fields: ['name', 'args', 'result']},
-    {type: 'js_interaction', source: 'browser', fields: ['actions', 'checkselector', 'checkcount', 'viewport']},
-    {type: 'canvas_calls', source: 'browser', fields: ['method', 'calls', 'min']},
-    {type: 'canvas_pixel', source: 'browser', fields: ['selector', 'x', 'y', 'colour', 'tolerance']},
+    {type: 'dom_exists', source: 'server', fields: ['file', 'selector']},
+    {type: 'dom_count', source: 'server', fields: ['file', 'selector', 'count', 'min', 'max']},
+    {type: 'dom_text', source: 'server', fields: ['file', 'selector', 'expected', 'match', 'ignorecase']},
+    {type: 'dom_attr', source: 'server', fields: ['file', 'selector', 'attribute', 'expected']},
+    {type: 'a11y_check', source: 'server', fields: ['file', 'rule']},
+    {type: 'css_rule_exists', source: 'server', fields: ['file', 'atrule', 'selector', 'property', 'value']},
+    {type: 'html_valid', source: 'server', fields: ['file', 'allow']},
+    {type: 'link_resolves', source: 'server', site: true, fields: ['file', 'linkselector']},
+    {type: 'same_element_on_pages', source: 'server', site: true, fields: ['selector', 'pages', 'compare']},
+    {type: 'css_computed', source: 'browser', fields: ['file', 'selector', 'property', 'expected', 'viewport']},
+    {type: 'css_computed_count', source: 'browser', fields: ['file', 'selector', 'property', 'expectedtracks', 'viewport']},
+    {type: 'js_function', source: 'browser', fields: ['file', 'name', 'args', 'result']},
+    {type: 'js_interaction', source: 'browser', fields: ['file', 'actions', 'checkselector', 'checkcount', 'viewport']},
+    {type: 'canvas_calls', source: 'browser', fields: ['file', 'method', 'calls', 'min']},
+    {type: 'canvas_pixel', source: 'browser', fields: ['file', 'selector', 'x', 'y', 'colour', 'tolerance']},
 ];
 
 /** Fields every check has. */
@@ -81,7 +90,7 @@ export const COMMON = ['weight', 'message'];
 /** Keys of the check that the builder writes (the rest of a check is kept as it is). */
 const OWNED = ['type', 'selector', 'expected', 'min', 'max', 'match', 'ignorecase', 'attribute', 'rule', 'atrule',
     'property', 'value', 'expectedTracks', 'name', 'args', 'actions', 'check', 'viewport', 'method', 'count', 'x', 'y',
-    'tolerance', 'allow', 'weight', 'message'];
+    'tolerance', 'allow', 'file', 'pages', 'compare', 'weight', 'message'];
 
 /**
  * The type entry of a check type.
@@ -90,6 +99,15 @@ const OWNED = ['type', 'selector', 'expected', 'min', 'max', 'match', 'ignorecas
  * @returns {Object|null}
  */
 export const typeInfo = (type) => TYPES.find((t) => t.type === type) || null;
+
+/**
+ * The fields the builder shows for a type: the name of a file only in a site.
+ *
+ * @param {Object} info entry of TYPES
+ * @param {boolean} site whether the exercise is a site of several files
+ * @returns {string[]}
+ */
+export const fieldsOf = (info, site) => info.fields.filter((name) => site || name !== 'file');
 
 /**
  * Show a JSON value in a text field: strings as they are (unless they would read as another value), the rest as JSON.
@@ -254,7 +272,7 @@ export const toValues = (check) => {
 const readNumber = (text) => (text.trim() !== '' && Number.isFinite(Number(text)) ? Number(text) : undefined);
 
 /** Select values that are the default of their key and are left out. */
-const DEFAULTS = {match: 'equals', viewport: 'desktop'};
+const DEFAULTS = {match: 'equals', viewport: 'desktop', compare: 'markup'};
 
 /**
  * The value of one field in the check, undefined when the field is left out.
@@ -290,7 +308,8 @@ const readField = (type, name, raw, text) => {
             if (text === '' && !field.required && !(key === 'expected' && ['dom_text', 'css_computed'].includes(type))) {
                 return undefined;
             }
-            return ['selector', 'attribute', 'name', 'method', 'colour'].includes(name) ? text.trim() : text;
+            return ['selector', 'linkselector', 'file', 'attribute', 'name', 'method', 'colour'].includes(name) ?
+                text.trim() : text;
     }
 };
 

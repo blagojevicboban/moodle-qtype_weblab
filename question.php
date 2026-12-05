@@ -26,10 +26,14 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->dirroot . '/question/type/questionbase.php');
 
+use qtype_weblab\local\site;
 use qtype_weblab\local\verifier;
 
 /**
  * A question in which the student writes HTML, CSS and JavaScript with a live preview.
+ *
+ * The files are either the three files html, css and js, each a variable of the response, or a site of several files
+ * (see qtype_weblab\local\site), whose map of paths is the variable "sitefiles" as JSON.
  *
  * With checks that count towards the mark (server-verified checks, and browser checks when "gradebrowser" is on) the
  * question is graded automatically; without them the teacher grades it.
@@ -47,6 +51,9 @@ class qtype_weblab_question extends question_graded_automatically {
 
     /** @var int Largest accepted size of one file in bytes (the same limit as the preview). */
     public const MAX_FILE_BYTES = 262144;
+
+    /** @var string The response variable of a site. */
+    public const SITE_VAR = 'sitefiles';
 
     /** @var int Largest accepted size of the browser measurements in bytes. */
     public const MAX_OBSERVATIONS_BYTES = 65536;
@@ -118,12 +125,60 @@ class qtype_weblab_question extends question_graded_automatically {
     }
 
     /**
+     * Whether the exercise is a site of several files.
+     *
+     * @return bool
+     */
+    public function is_site(): bool {
+        return site::is_site($this->get_config()['files'] ?? null);
+    }
+
+    /**
+     * The files of a response.
+     *
+     * @param array $response
+     * @return array|null {html, css, js}, or the map of paths of a site; null when the files are not within the limits
+     */
+    public function get_response_files(array $response): ?array {
+        if (!$this->is_site()) {
+            return self::get_classic_files($response);
+        }
+        if (isset($response[self::SITE_VAR])) {
+            return site::decode($response[self::SITE_VAR]);
+        }
+        // A response of three files, from a version of the question before it became a site.
+        $classic = self::get_classic_files($response);
+        return $classic === null ? null : site::from_classic($classic);
+    }
+
+    /**
+     * The three files of a response.
+     *
+     * @param array $response
+     * @return array|null null when a file is not text or too large
+     */
+    private static function get_classic_files(array $response): ?array {
+        $files = [];
+        foreach (self::FILES as $name) {
+            $content = $response[$name] ?? '';
+            if (!is_string($content) || strlen($content) > self::MAX_FILE_BYTES) {
+                return null;
+            }
+            $files[$name] = $content;
+        }
+        return $files;
+    }
+
+    /**
      * The starting content of every file.
      *
-     * @return array file name => content
+     * @return array file name => content ({html, css, js}, or the map of paths of a site)
      */
     public function get_start_files(): array {
         $files = $this->get_config()['files'] ?? [];
+        if ($this->is_site()) {
+            return site::files($files);
+        }
         $result = [];
         foreach (self::FILES as $name) {
             $result[$name] = isset($files[$name]) && is_string($files[$name]) ? $files[$name] : '';
@@ -146,11 +201,14 @@ class qtype_weblab_question extends question_graded_automatically {
     }
 
     /**
-     * Expected response variables: the three files and the browser measurements.
+     * Expected response variables: the three files (or the site) and the browser measurements.
      *
      * @return array
      */
     public function get_expected_data(): array {
+        if ($this->is_site()) {
+            return [self::SITE_VAR => PARAM_RAW, 'observations' => PARAM_RAW];
+        }
         return ['html' => PARAM_RAW, 'css' => PARAM_RAW, 'js' => PARAM_RAW, 'observations' => PARAM_RAW];
     }
 
@@ -161,15 +219,12 @@ class qtype_weblab_question extends question_graded_automatically {
      * @return bool
      */
     public function is_complete_response(array $response): bool {
-        $any = false;
-        foreach (self::FILES as $name) {
-            $content = $response[$name] ?? '';
-            if (!is_string($content) || strlen($content) > self::MAX_FILE_BYTES) {
-                return false;
+        foreach ($this->get_response_files($response) ?? [] as $content) {
+            if (trim($content) !== '') {
+                return true;
             }
-            $any = $any || trim($content) !== '';
         }
-        return $any;
+        return false;
     }
 
     /**
@@ -200,7 +255,7 @@ class qtype_weblab_question extends question_graded_automatically {
      * @return bool
      */
     public function is_same_response(array $prevresponse, array $newresponse): bool {
-        foreach (self::FILES as $name) {
+        foreach (array_merge(self::FILES, [self::SITE_VAR]) as $name) {
             if (($prevresponse[$name] ?? '') !== ($newresponse[$name] ?? '')) {
                 return false;
             }
@@ -230,10 +285,8 @@ class qtype_weblab_question extends question_graded_automatically {
      * @return array see verifier::run()
      */
     public function evaluate(array $response): array {
-        $files = [];
-        foreach (self::FILES as $name) {
-            $files[$name] = is_string($response[$name] ?? null) ? $response[$name] : '';
-        }
+        $empty = $this->is_site() ? [site::HOME => ''] : ['html' => '', 'css' => '', 'js' => ''];
+        $files = $this->get_response_files($response) ?? $empty;
         $verifier = new verifier($files);
         return $verifier->run($this->get_assertions(), self::get_observations($response), $this->grades_browser_checks());
     }
@@ -250,7 +303,7 @@ class qtype_weblab_question extends question_graded_automatically {
     }
 
     /**
-     * Plain-text summary of the response: the size of every file.
+     * Plain-text summary of the response: the size of every file, or of the whole site.
      *
      * @param array $response
      * @return string
@@ -258,6 +311,13 @@ class qtype_weblab_question extends question_graded_automatically {
     public function summarise_response(array $response): string {
         if (!$this->is_complete_response($response)) {
             return get_string('noresponse', 'qtype_weblab');
+        }
+        if ($this->is_site()) {
+            $files = $this->get_response_files($response);
+            return get_string('summary_site', 'qtype_weblab', [
+                'files' => count($files),
+                'characters' => array_sum(array_map([core_text::class, 'strlen'], $files)),
+            ]);
         }
         return get_string('summary', 'qtype_weblab', [
             'html' => core_text::strlen($response['html'] ?? ''),

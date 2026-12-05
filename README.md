@@ -21,6 +21,20 @@ Under the builder, write a solution as a student would and press Run the checks:
 browser checks are measured in hidden frames at their widths, and the result shows every check with the value found and
 the mark. The solution is saved with the question (key `solution`) and is never sent to students.
 
+## Sites of several files
+
+When `files` in the configuration is a map of paths, the exercise is a site (see filter_weblab), for example:
+
+```json
+"files": {"index.html": "<a href=\"html/about.html\">About</a>", "html/about.html": "<h1>About</h1>", "css/style.css": ""},
+"tabs": {"css/style.css": "readonly"},
+"linkmode": "auto"
+```
+
+`index.html` is required; at most 30 `.html`, `.css` and `.js` files, 256 KB each and 1 MB together. The response is
+the whole site (the student may add, rename and delete files). Every check may name its `file` (default
+`index.html`; for `css_rule_exists` every style sheet unless `file` names one).
+
 ## Checks
 
 The checks are the `assertions` list of the weblab-v1 configuration (Question settings). They never reach the
@@ -28,7 +42,7 @@ browser of the student: the page gets only what to measure, never the expected v
 
 Checked on the server (PHP DOMDocument and a CSS parser), always count towards the mark:
 
-| type | fields | passes when |
+| type | fields (and `file` in a site) | passes when |
 | --- | --- | --- |
 | `dom_exists` | `selector` | an element matches |
 | `dom_count` | `selector`, `expected` or `min` / `max` | the number of matches is in range |
@@ -37,6 +51,8 @@ Checked on the server (PHP DOMDocument and a CSS parser), always count towards t
 | `a11y_check` | `rule`: `img_alt`, `input_label`, `heading_order`, `button_name`, `link_name`, `table_headers` | no element breaks the rule |
 | `css_rule_exists` | `selector`, `property`, `value`, `atrule` (each optional) | a rule in the CSS has them |
 | `html_valid` | `allow` (optional list of rules that are not counted) | the HTML has no unclosed or wrongly nested elements and similar mistakes (the *Check HTML* button of the filter) |
+| `link_resolves` | `file`, `selector` (optional, default `a[href]`) | every link of the page that stays in the site names a file of it (and a `#name` an element there); at least one does |
+| `same_element_on_pages` | `selector`, `pages` (optional, default every `.html` file), `compare` (`markup` or `text`) | every page has the element and it is the same; links are compared by where they lead, `class` and `aria-current` are not compared |
 
 Measured in the browser when the student submits (a hidden sandbox at the width of `viewport`: desktop 1200,
 tablet 768, mobile 375 px) and compared on the server:

@@ -36,7 +36,7 @@ class qtype_weblab_test_helper extends question_test_helper {
      * @return string[]
      */
     public function get_test_questions(): array {
-        return ['grid', 'checked'];
+        return ['grid', 'checked', 'site'];
     }
 
     /**
@@ -81,6 +81,50 @@ class qtype_weblab_test_helper extends question_test_helper {
                     'viewport' => 'mobile'],
             ],
         ]);
+    }
+
+    /**
+     * Configuration of the site template: two pages, two server checks.
+     *
+     * @return string
+     */
+    public static function site_config(): string {
+        return json_encode([
+            'schema' => 'weblab-v1',
+            'files' => ['index.html' => '<h1>Home</h1>', 'about.html' => '<h1>About</h1>', 'style.css' => ''],
+            'tabs' => ['index.html' => 'editable', 'style.css' => 'readonly'],
+            'linkmode' => 'auto',
+            'viewport' => 'desktop',
+            'libs' => [],
+            'assertions' => [
+                ['type' => 'link_resolves'],
+                ['type' => 'dom_exists', 'selector' => 'nav', 'file' => 'about.html'],
+            ],
+        ]);
+    }
+
+    /**
+     * Makes the site question.
+     *
+     * @return qtype_weblab_question
+     */
+    public function make_weblab_question_site(): qtype_weblab_question {
+        $q = $this->make_weblab_question_grid();
+        $q->name = 'WebLab site';
+        $q->config = self::site_config();
+        return $q;
+    }
+
+    /**
+     * Form data of the site question.
+     *
+     * @return stdClass
+     */
+    public function get_weblab_question_form_data_site(): stdClass {
+        $form = $this->get_weblab_question_form_data_grid();
+        $form->name = 'WebLab site';
+        $form->config = self::site_config();
+        return $form;
     }
 
     /**

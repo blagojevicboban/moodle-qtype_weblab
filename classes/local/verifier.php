@@ -24,7 +24,11 @@ use DOMXPath;
  * Checks of a WebLab response.
  *
  * Server-verified checks look at the files as written (the HTML before any script runs, and the CSS text):
- * dom_exists, dom_count, dom_text, dom_attr, a11y_check, css_rule_exists and html_valid.
+ * dom_exists, dom_count, dom_text, dom_attr, a11y_check, css_rule_exists, html_valid, link_resolves and
+ * same_element_on_pages.
+ *
+ * The files are either {html, css, js} or a site (see site). In a site a check names its page in "file" (default
+ * index.html); css_rule_exists reads every style sheet unless "file" names one.
  *
  * Browser checks need a real page (computed styles, events, functions, canvas): css_computed, css_computed_count,
  * js_interaction, js_function, canvas_calls and canvas_pixel. The browser only measures (it gets the selector,
@@ -39,7 +43,7 @@ use DOMXPath;
 class verifier {
     /** @var string[] Checks the server verifies itself. */
     public const SERVER_TYPES = ['dom_exists', 'dom_count', 'dom_text', 'dom_attr', 'a11y_check', 'css_rule_exists',
-        'html_valid'];
+        'html_valid', 'link_resolves', 'same_element_on_pages'];
 
     /** @var string[] Checks measured in the browser. */
     public const BROWSER_TYPES = ['css_computed', 'css_computed_count', 'js_interaction', 'js_function', 'canvas_calls',
@@ -50,6 +54,12 @@ class verifier {
 
     /** @var string[] Rules of a11y_check. */
     public const A11Y_RULES = ['img_alt', 'input_label', 'heading_order', 'button_name', 'link_name', 'table_headers'];
+
+    /** @var string[] What same_element_on_pages compares. */
+    public const COMPARE = ['markup', 'text'];
+
+    /** @var string[] Attributes same_element_on_pages does not compare: a page may mark its own link with them. */
+    private const OWN_PAGE_ATTRIBUTES = ['class', 'aria-current'];
 
     /** @var string[] Viewports in which a browser check can measure. */
     public const VIEWPORTS = ['desktop', 'tablet', 'mobile'];
@@ -63,10 +73,13 @@ class verifier {
     /** @var array The files of the response. */
     private array $files;
 
+    /** @var self[] Verifiers of single pages of a site, by path. */
+    private array $pages = [];
+
     /**
      * Create a verifier for one response.
      *
-     * @param array $files ['html' => ..., 'css' => ..., 'js' => ...]
+     * @param array $files ['html' => ..., 'css' => ..., 'js' => ...] or the map of paths of a site
      */
     public function __construct(array $files) {
         $this->files = $files;
@@ -89,12 +102,32 @@ class verifier {
         if (isset($assertion['weight']) && (!is_numeric($assertion['weight']) || $assertion['weight'] < 0)) {
             return 'error_check_weight';
         }
-        $noselector = ['a11y_check', 'css_rule_exists', 'html_valid', 'js_function', 'js_interaction', 'canvas_calls'];
+        $noselector = ['a11y_check', 'css_rule_exists', 'html_valid', 'link_resolves', 'js_function', 'js_interaction',
+            'canvas_calls'];
         $needsselector = !in_array($type, $noselector, true);
         if ($needsselector && !self::valid_selector($assertion['selector'] ?? null)) {
             return 'error_check_selector';
         }
+        if (isset($assertion['file'])) {
+            $kind = $type === 'css_rule_exists' ? 'css' : 'html';
+            if (!site::valid_path($assertion['file']) || site::kind($assertion['file']) !== $kind) {
+                return 'error_check_file';
+            }
+        }
         switch ($type) {
+            case 'link_resolves':
+                if (!empty($assertion['selector']) && !self::valid_selector($assertion['selector'])) {
+                    return 'error_check_selector';
+                }
+                break;
+            case 'same_element_on_pages':
+                if (isset($assertion['pages']) && !self::valid_pages($assertion['pages'])) {
+                    return 'error_check_pages';
+                }
+                if (isset($assertion['compare']) && !in_array($assertion['compare'], self::COMPARE, true)) {
+                    return 'error_check_compare';
+                }
+                break;
             case 'html_valid':
                 $allow = $assertion['allow'] ?? [];
                 if (!is_array($allow) || array_filter($allow, fn($rule) => !in_array($rule, htmlcheck::RULES, true))) {
@@ -170,6 +203,24 @@ class verifier {
             return 'error_check_viewport';
         }
         return null;
+    }
+
+    /**
+     * Whether a value lists at least two different pages.
+     *
+     * @param mixed $pages
+     * @return bool
+     */
+    private static function valid_pages($pages): bool {
+        if (!is_array($pages)) {
+            return false;
+        }
+        foreach ($pages as $page) {
+            if (!site::valid_path($page) || site::kind($page) !== 'html') {
+                return false;
+            }
+        }
+        return count(array_unique($pages)) > 1;
     }
 
     /**
@@ -255,6 +306,9 @@ class verifier {
                 continue;
             }
             $probe = ['type' => $a['type'], 'viewport' => $a['viewport'] ?? 'desktop'];
+            if (isset($a['file'])) {
+                $probe['file'] = $a['file'];
+            }
             switch ($a['type']) {
                 case 'css_computed':
                 case 'css_computed_count':
@@ -329,6 +383,21 @@ class verifier {
      * @return array [bool passed, string detail]
      */
     public function check(array $a): array {
+        if ($a['type'] === 'link_resolves') {
+            return $this->check_links($a);
+        }
+        if ($a['type'] === 'same_element_on_pages') {
+            return $this->check_same_element($a);
+        }
+        if ($a['type'] !== 'css_rule_exists' && site::is_site($this->files)) {
+            $path = $a['file'] ?? site::HOME;
+            $page = $this->page($path);
+            if ($page === null) {
+                return [false, self::no_file($path)];
+            }
+            unset($a['file']);
+            return $page->check($a);
+        }
         switch ($a['type']) {
             case 'dom_exists':
                 $n = count($this->select($a['selector']));
@@ -347,11 +416,171 @@ class verifier {
                 $bad = $this->a11y_offenders($a['rule']);
                 return [$bad === 0, (string) $bad];
             case 'css_rule_exists':
+                $file = $a['file'] ?? null;
+                if ($file !== null && site::is_site($this->files) && !isset($this->files[$file])) {
+                    return [false, self::no_file($file)];
+                }
                 return [$this->css_rule_exists($a), ''];
             case 'html_valid':
                 return $this->check_html($a['allow'] ?? []);
         }
         return [false, ''];
+    }
+
+    /**
+     * A verifier of one page of a site.
+     *
+     * @param string $path
+     * @return self|null null when the site has no such page
+     */
+    private function page(string $path): ?self {
+        if (!isset($this->files[$path])) {
+            return null;
+        }
+        $this->pages[$path] ??= new self(['html' => $this->files[$path]]);
+        return $this->pages[$path];
+    }
+
+    /**
+     * The detail of a check whose file the response does not have.
+     *
+     * @param string $path
+     * @return string
+     */
+    private static function no_file(string $path): string {
+        return get_string('nofile', 'qtype_weblab', $path);
+    }
+
+    /**
+     * A verifier of the files as a site: the three files of an exercise are index.html, style.css and script.js.
+     *
+     * @return self
+     */
+    private function as_site(): self {
+        return site::is_site($this->files) ? $this : new self(site::from_classic($this->files));
+    }
+
+    /**
+     * link_resolves: every link of a page that stays in the site names a file of it, and a #name names an element of
+     * that page. Links to the network are not looked at; at least one link has to stay in the site.
+     *
+     * @param array $a file (the page), selector (default a[href])
+     * @return array [bool, string: the first address that leads nowhere, or the number of links in the site]
+     */
+    private function check_links(array $a): array {
+        $site = $this->as_site();
+        $from = $a['file'] ?? site::HOME;
+        $page = $site->page($from);
+        if ($page === null) {
+            return [false, self::no_file($from)];
+        }
+        $internal = 0;
+        foreach ($page->select(!empty($a['selector']) ? $a['selector'] : 'a[href]') as $element) {
+            $attribute = !$element->hasAttribute('href') && $element->hasAttribute('src') ? 'src' : 'href';
+            if (!$element->hasAttribute($attribute)) {
+                return [false, '<' . strtolower($element->nodeName) . '>'];
+            }
+            $address = $element->getAttribute($attribute);
+            $target = site::resolve($from, $address);
+            if ($target['external']) {
+                continue;
+            }
+            $found = $target['path'] === null ? null : $site->page($target['path']);
+            if ($found === null || ($target['hash'] !== '' && !$found->has_anchor($target['path'], $target['hash']))) {
+                return [false, \core_text::substr($address, 0, 200)];
+            }
+            $internal++;
+        }
+        return [$internal > 0, (string) $internal];
+    }
+
+    /**
+     * Whether #name leads somewhere on this page.
+     *
+     * @param string $path of this page
+     * @param string $hash without the #
+     * @return bool
+     */
+    private function has_anchor(string $path, string $hash): bool {
+        if (site::kind($path) !== 'html' || $hash === 'top') {
+            return true;
+        }
+        $names = [$hash, rawurldecode($hash)];
+        foreach (array_merge($this->select('[id]'), $this->select('a[name]')) as $element) {
+            if (in_array($element->getAttribute('id'), $names, true) || in_array($element->getAttribute('name'), $names, true)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * same_element_on_pages: every page has the element, and it is the same on all of them. Links are compared by where
+     * they lead, so a page in a folder may write them differently.
+     *
+     * @param array $a selector, pages (default: every HTML file), compare (markup or text)
+     * @return array [bool, string: the first page that differs or lacks the element, or the number of pages]
+     */
+    private function check_same_element(array $a): array {
+        $site = $this->as_site();
+        $pages = $a['pages'] ?? array_values(array_filter(
+            array_map('strval', array_keys($site->files)),
+            fn($p) => site::kind($p) === 'html'
+        ));
+        $textonly = ($a['compare'] ?? 'markup') === 'text';
+        $first = null;
+        foreach ($pages as $path) {
+            $page = $site->page($path);
+            if ($page === null) {
+                return [false, self::no_file($path)];
+            }
+            $found = array_map(fn($e) => self::canonical($e, $path, $textonly), $page->select($a['selector']));
+            $first ??= $found;
+            if (!$found || $found !== $first) {
+                return [false, $path];
+            }
+        }
+        return [count($pages) > 1, (string) count($pages)];
+    }
+
+    /**
+     * An element as text that does not depend on white space, the order of attributes or the folder of its page.
+     *
+     * @param DOMElement $element
+     * @param string $path of the page
+     * @param bool $textonly compare the text only
+     * @return string
+     */
+    private static function canonical(DOMElement $element, string $path, bool $textonly): string {
+        $parts = [];
+        foreach ($element->childNodes as $child) {
+            if ($child instanceof DOMElement) {
+                $parts[] = self::canonical($child, $path, $textonly);
+            } else if ($child instanceof \DOMText) {
+                $text = css::squash($child->textContent);
+                $parts[] = $textonly ? $text : s($text);
+            }
+        }
+        $parts = array_filter($parts, fn($p) => $p !== '');
+        if ($textonly) {
+            return implode(' ', $parts);
+        }
+        $attributes = [];
+        foreach ($element->attributes as $attribute) {
+            $name = strtolower($attribute->nodeName);
+            if (in_array($name, self::OWN_PAGE_ATTRIBUTES, true)) {
+                continue;
+            }
+            $value = (string) $attribute->nodeValue;
+            if ($name === 'href' || $name === 'src') {
+                $target = site::resolve($path, $value);
+                $value = $target['external'] ? $value : '/' . $target['path'] . '#' . $target['hash'];
+            }
+            $attributes[$name] = $name . '="' . s($value) . '"';
+        }
+        ksort($attributes);
+        $tag = strtolower($element->nodeName);
+        return '<' . implode(' ', array_merge([$tag], array_values($attributes))) . '>' . implode('', $parts) . "</$tag>";
     }
 
     /**
@@ -527,13 +756,18 @@ class verifier {
      */
     private function css_rule_exists(array $a): bool {
         if ($this->rules === null) {
-            $this->rules = css::rules((string) ($this->files['css'] ?? ''));
+            $this->rules = array_map(fn($text) => css::rules($text), $this->style_sheets());
+        }
+        if (isset($a['file']) && site::is_site($this->files)) {
+            $rules = $this->rules[$a['file']] ?? [];
+        } else {
+            $rules = array_merge([], ...array_values($this->rules));
         }
         $selector = isset($a['selector']) && $a['selector'] !== '' ? css::normalise_selector($a['selector']) : null;
         $property = isset($a['property']) && $a['property'] !== '' ? strtolower(trim($a['property'])) : null;
         $value = isset($a['value']) && $a['value'] !== '' ? strtolower(css::squash($a['value'])) : null;
         $atrule = isset($a['atrule']) && $a['atrule'] !== '' ? strtolower(css::squash($a['atrule'])) : null;
-        foreach ($this->rules as $rule) {
+        foreach ($rules as $rule) {
             if (
                 $atrule !== null && !array_filter(
                     $rule['atrules'],
@@ -564,6 +798,18 @@ class verifier {
             return true;
         }
         return false;
+    }
+
+    /**
+     * The style sheets of the response.
+     *
+     * @return string[] text by path
+     */
+    private function style_sheets(): array {
+        if (!site::is_site($this->files)) {
+            return ['style.css' => (string) ($this->files['css'] ?? '')];
+        }
+        return array_filter($this->files, fn($p) => site::kind((string) $p) === 'css', ARRAY_FILTER_USE_KEY);
     }
 
     /**

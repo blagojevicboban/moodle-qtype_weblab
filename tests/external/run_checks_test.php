@@ -110,4 +110,21 @@ final class run_checks_test extends \externallib_advanced_testcase {
         $this->expectException(\required_capability_exception::class);
         run_checks::execute(\context_course::instance($course->id)->id, '[]', false, '', '', '', '');
     }
+
+    /**
+     * The solution of a site comes as the map of its paths.
+     */
+    public function test_site(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $assertions = json_encode([['type' => 'link_resolves']]);
+        $context = \context_system::instance()->id;
+        $files = json_encode(['index.html' => '<a href="a.html">a</a>', 'a.html' => '']);
+        $result = run_checks::execute($context, $assertions, false, '', '', '', '', $files);
+        $result = external_api::clean_returnvalue(run_checks::execute_returns(), $result);
+        $this->assertSame(1, $result['passed']);
+
+        $this->expectException(\invalid_parameter_exception::class);
+        run_checks::execute($context, $assertions, false, '', '', '', '', '{"../a.html":""}');
+    }
 }
