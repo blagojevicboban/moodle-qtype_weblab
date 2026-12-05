@@ -32,7 +32,8 @@ import {getStrings} from 'core/str';
 import {mount} from 'filter_weblab/viewer';
 import {runProbes} from 'filter_weblab/engine/probe';
 import {selectPacks, loadPacks} from 'filter_weblab/packs';
-import {TYPES, FIELDS, COMMON, typeInfo, toValues, fromValues, newCheck, move} from 'qtype_weblab/checks';
+import {isSite, siteFiles} from 'filter_weblab/engine/site';
+import {TYPES, FIELDS, COMMON, typeInfo, fieldsOf, toValues, fromValues, newCheck, move} from 'qtype_weblab/checks';
 
 const FILES = ['html', 'css', 'js'];
 const A11Y = FIELDS.rule.options;
@@ -49,6 +50,7 @@ const loadLabels = async() => {
     FIELDS.match.options.forEach((name) => keys.push(['match_' + name, 'qtype_weblab']));
     A11Y.forEach((name) => keys.push(['a11y_' + name, 'qtype_weblab']));
     FIELDS.viewport.options.forEach((name) => keys.push(['viewport_' + name, 'filter_weblab']));
+    FIELDS.compare.options.forEach((name) => keys.push(['compare_' + name, 'qtype_weblab']));
     ['builder_checknumber', 'builder_up', 'builder_down', 'builder_remove', 'builder_running', 'builder_mark',
         'builder_nomark'].forEach((key) => keys.push([key, 'qtype_weblab']));
     const values = await getStrings(keys.map(([key, component]) => ({key, component})));
@@ -68,8 +70,8 @@ const loadLabels = async() => {
  * @returns {string}
  */
 const optionLabel = (labels, field, value) => {
-    if (field === 'match') {
-        return labels['match_' + value];
+    if (field === 'match' || field === 'compare') {
+        return labels[`${field}_${value}`];
     }
     if (field === 'rule') {
         return labels['a11y_' + value];
@@ -121,6 +123,32 @@ const fieldContext = (labels, prefix, name, value) => {
 };
 
 /**
+ * Whether the exercise of a configuration is a site of several files.
+ *
+ * @param {Object|null} config
+ * @returns {boolean}
+ */
+const hasSite = (config) => !!config && isSite(config.files);
+
+/**
+ * The files of a solution reduced to what a response holds.
+ *
+ * @param {boolean} site
+ * @param {Object} files
+ * @returns {Object} {html, css, js} or the map of paths of a site
+ */
+const solutionOf = (site, files) => {
+    if (site) {
+        return siteFiles(files);
+    }
+    const out = {};
+    FILES.forEach((name) => {
+        out[name] = typeof files[name] === 'string' ? files[name] : '';
+    });
+    return out;
+};
+
+/**
  * Template context of one check.
  *
  * @param {Object} labels
@@ -128,9 +156,10 @@ const fieldContext = (labels, prefix, name, value) => {
  * @param {Object} check
  * @param {number} index
  * @param {number} count number of checks
+ * @param {boolean} site whether the exercise is a site of several files
  * @returns {Object}
  */
-const checkContext = (labels, uid, check, index, count) => {
+const checkContext = (labels, uid, check, index, count, site) => {
     const info = typeInfo(check.type);
     const values = toValues(check);
     const prefix = `${uid}-${index}`;
@@ -146,7 +175,7 @@ const checkContext = (labels, uid, check, index, count) => {
         uplabel: fill('builder_up'),
         downlabel: fill('builder_down'),
         removelabel: fill('builder_remove'),
-        fields: (info ? info.fields : []).map((name) => fieldContext(labels, prefix, name, values[name])),
+        fields: (info ? fieldsOf(info, site) : []).map((name) => fieldContext(labels, prefix, name, values[name])),
         weight: fieldContext(labels, prefix, 'weight', values.weight),
         message: fieldContext(labels, prefix, 'message', values.message),
     };
@@ -224,15 +253,17 @@ class Builder {
         }
         this.config = this.read();
         const checks = this.config ? this.checks : [];
+        const site = hasSite(this.config);
+        const types = TYPES.filter((t) => site || !t.site);
         const label = (type) => ({value: type.type, label: this.labels['type_' + type.type]});
         const context = {
             uid: this.uid,
             badjson: !this.config,
             gradebrowser: !!(this.config && this.config.gradebrowser),
-            checks: checks.map((check, i) => checkContext(this.labels, this.uid, check, i, checks.length)),
+            checks: checks.map((check, i) => checkContext(this.labels, this.uid, check, i, checks.length, site)),
             haschecks: checks.length > 0,
-            servertypes: TYPES.filter((t) => t.source === 'server').map(label),
-            browsertypes: TYPES.filter((t) => t.source === 'browser').map(label),
+            servertypes: types.filter((t) => t.source === 'server').map(label),
+            browsertypes: types.filter((t) => t.source === 'browser').map(label),
         };
         const {html, js} = await Templates.renderForPromise('qtype_weblab/builder', context);
         Templates.replaceNodeContents(this.region, html, js);
@@ -252,7 +283,7 @@ class Builder {
     async renderChecks(focusIndex) {
         const checks = this.checks;
         const parts = await Promise.all(checks.map((check, i) => Templates.renderForPromise('qtype_weblab/builder_check',
-            checkContext(this.labels, this.uid, check, i, checks.length))));
+            checkContext(this.labels, this.uid, check, i, checks.length, hasSite(this.config)))));
         const list = this.root.querySelector('[data-region="checks"]');
         Templates.replaceNodeContents(list, parts.map((p) => p.html).join(''), parts.map((p) => p.js).join(';'));
         this.root.querySelector('[data-region="nochecks"]').hidden = checks.length > 0;
@@ -342,12 +373,15 @@ class Builder {
         }
         const config = this.config;
         const solution = config.solution && typeof config.solution === 'object' ? config.solution : null;
-        const client = Object.assign({}, config, {tabs: {html: 'editable', css: 'editable', js: 'editable'}});
+        const site = hasSite(config);
+        // Without modes every file of a site is editable.
+        const client = Object.assign({}, config, {tabs: site ? {} : {html: 'editable', css: 'editable', js: 'editable'}});
         delete client.assertions;
         delete client.gradebrowser;
         delete client.solution;
-        if (solution) {
-            client.files = Object.assign({}, config.files || {}, solution);
+        if (solution && (!site || isSite(solution))) {
+            // A solution of a site is the whole site: a file the author deleted does not come back.
+            client.files = site ? solution : Object.assign({}, config.files || {}, solution);
         }
         this.files = null;
         const region = this.root.querySelector('[data-region="solution"]');
@@ -356,11 +390,7 @@ class Builder {
             startFiles: config.files || {},
             onChange: (files) => {
                 this.files = files;
-                const saved = {};
-                FILES.forEach((name) => {
-                    saved[name] = typeof files[name] === 'string' ? files[name] : '';
-                });
-                this.config.solution = saved;
+                this.config.solution = solutionOf(site, files);
                 this.write();
             },
         });
@@ -373,11 +403,7 @@ class Builder {
      */
     solutionFiles() {
         const files = this.viewer ? this.viewer.getFiles() : (this.config.solution || this.config.files || {});
-        const out = {};
-        FILES.forEach((name) => {
-            out[name] = typeof files[name] === 'string' ? files[name] : '';
-        });
-        return out;
+        return solutionOf(hasSite(this.config), files);
     }
 
     /**
@@ -390,12 +416,13 @@ class Builder {
         results.textContent = this.labels.builder_running;
         try {
             const files = this.solutionFiles();
+            const site = hasSite(this.config);
             const args = Object.assign({
                 contextid: this.params.contextid,
                 assertions: JSON.stringify(this.checks),
                 gradebrowser: !!this.config.gradebrowser,
                 observations: '',
-            }, files);
+            }, site ? {html: '', css: '', js: '', sitefiles: JSON.stringify(files)} : files);
             let response = await Ajax.call([{methodname: 'qtype_weblab_run_checks', args}])[0];
             if (!response.error && !response.measured) {
                 let libs = {};
@@ -404,7 +431,8 @@ class Builder {
                 } catch (e) {
                     libs = {};
                 }
-                const observations = await runProbes(files, JSON.parse(response.probes), libs);
+                const observations = await runProbes(files, JSON.parse(response.probes),
+                    Object.assign({}, libs, {linkmode: this.config.linkmode}));
                 args.observations = JSON.stringify(observations);
                 response = await Ajax.call([{methodname: 'qtype_weblab_run_checks', args}])[0];
             }

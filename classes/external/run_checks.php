@@ -22,6 +22,7 @@ use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use qtype_weblab\local\feedback;
+use qtype_weblab\local\site;
 use qtype_weblab\local\verifier;
 
 /**
@@ -49,6 +50,12 @@ class run_checks extends external_api {
             'css' => new external_value(PARAM_RAW, 'CSS of the solution'),
             'js' => new external_value(PARAM_RAW, 'JavaScript of the solution'),
             'observations' => new external_value(PARAM_RAW, 'Browser measurements by check index, JSON', VALUE_DEFAULT, ''),
+            'sitefiles' => new external_value(
+                PARAM_RAW,
+                'Solution of a site of several files, JSON object of paths; html, css and js are then not used',
+                VALUE_DEFAULT,
+                ''
+            ),
         ]);
     }
 
@@ -62,6 +69,7 @@ class run_checks extends external_api {
      * @param string $css
      * @param string $js
      * @param string $observations
+     * @param string $sitefiles
      * @return array
      */
     public static function execute(
@@ -71,7 +79,8 @@ class run_checks extends external_api {
         string $html,
         string $css,
         string $js,
-        string $observations = ''
+        string $observations = '',
+        string $sitefiles = ''
     ): array {
         $params = self::validate_parameters(self::execute_parameters(), compact(
             'contextid',
@@ -80,7 +89,8 @@ class run_checks extends external_api {
             'html',
             'css',
             'js',
-            'observations'
+            'observations',
+            'sitefiles'
         ));
         $context = \context::instance_by_id($params['contextid']);
         self::validate_context($context);
@@ -111,6 +121,12 @@ class run_checks extends external_api {
                 throw new \invalid_parameter_exception(get_string('error_file', 'qtype_weblab', $name));
             }
             $files[$name] = $params[$name];
+        }
+        if ($params['sitefiles'] !== '') {
+            $files = site::decode($params['sitefiles']);
+            if ($files === null) {
+                throw new \invalid_parameter_exception(get_string('error_solution_site', 'qtype_weblab'));
+            }
         }
         $probes = verifier::probes($list);
         $measured = $params['observations'] !== '';

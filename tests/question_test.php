@@ -181,6 +181,63 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
+     * A site is one variable of the response, the map of its paths as JSON.
+     */
+    public function test_site_responses(): void {
+        $q = test_question_maker::make_question('weblab', 'site');
+        $this->assertSame(['index.html', 'about.html', 'style.css'], array_keys($q->get_start_files()));
+        $this->assertSame(['sitefiles', 'observations'], array_keys($q->get_expected_data()));
+        $one = ['sitefiles' => json_encode(['index.html' => 'abc', 'b.css' => 'de'])];
+        $this->assertTrue($q->is_complete_response($one));
+        $this->assertFalse($q->is_complete_response([]));
+        $this->assertFalse($q->is_complete_response(['sitefiles' => '{"index.html":" "}']));
+        $this->assertFalse($q->is_complete_response(['sitefiles' => '{"index.html":"a","../b.html":"b"}']));
+        $this->assertTrue($q->is_same_response($one, $one + ['observations' => '{}']));
+        $this->assertFalse($q->is_same_response($one, ['sitefiles' => '{"index.html":"abc"}']));
+        $this->assertSame('Site of 2 files, 5 characters.', $q->summarise_response($one));
+    }
+
+    /**
+     * A site is graded by the checks of its pages, and the review lists them.
+     */
+    public function test_site_grading(): void {
+        $this->resetAfterTest();
+        $q = test_question_maker::make_question('weblab', 'site');
+        $quba = question_engine::make_questions_usage_by_activity('qtype_weblab', \context_system::instance());
+        $quba->set_preferred_behaviour('interactive');
+        $slot = $quba->add_question($q, 1.0);
+        $quba->start_question($slot);
+        $rendered = $quba->render_question($slot, new \question_display_options());
+        $this->assertStringContainsString('_sitefiles', $rendered);
+        $this->assertStringNotContainsString('_html"', $rendered);
+        $quba->process_action($slot, ['sitefiles' => json_encode([
+            'index.html' => '<a href="about.html">About</a>',
+            'about.html' => '<h1>About</h1>',
+        ]), '-submit' => 1]);
+        $rendered = $quba->render_question($slot, new \question_display_options());
+        $this->assertStringContainsString('Checks passed: 1 of 2', $rendered);
+        $this->assertStringContainsString('about.html: The page contains nav.', $rendered);
+        $quba->finish_all_questions();
+        $this->assertEqualsWithDelta(0.5, $quba->get_question_fraction($slot), 1e-9);
+    }
+
+    /**
+     * The editing form accepts a valid site and names what is wrong with another.
+     */
+    public function test_form_site(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/question/type/edit_question_form.php');
+        require_once($CFG->dirroot . '/question/type/weblab/edit_weblab_form.php');
+        $method = new \ReflectionMethod(\qtype_weblab_edit_form::class, 'site_error');
+        $method->setAccessible(true);
+        $config = json_decode(\qtype_weblab_test_helper::site_config(), true);
+        $this->assertNull($method->invoke(null, $config));
+        $this->assertNotNull($method->invoke(null, ['files' => ['about.html' => '']] + $config));
+        $this->assertNotNull($method->invoke(null, ['linkmode' => 'always'] + $config));
+        $this->assertNotNull($method->invoke(null, ['solution' => ['x.png' => '']] + $config));
+    }
+
+    /**
      * The configuration with its checks survives a course backup and restore.
      */
     public function test_backup_restore(): void {

@@ -23,7 +23,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-    TYPES, FIELDS, toValues, fromValues, newCheck, parseActions, formatActions, parseArgs, formatJson, parseJson, move,
+    TYPES, FIELDS, typeInfo, fieldsOf, toValues, fromValues, newCheck, parseActions, formatActions, parseArgs, formatJson, parseJson, move,
 } from '../amd/src/checks.js';
 
 const roundTrip = (check) => fromValues(check.type, toValues(check), check);
@@ -115,4 +115,18 @@ test('every type and field has a language string', () => {
     });
     ['weight', 'message'].forEach((name) => assert.ok(has(`field_${name}`), name));
     ['equals', 'contains', 'regex'].forEach((name) => assert.ok(has(`match_${name}`), name));
+});
+
+test('the checks of a site survive the builder; only a site has the field file', () => {
+    const checks = [
+        {type: 'dom_exists', file: 'html/a.html', selector: 'nav'},
+        {type: 'link_resolves'},
+        {type: 'link_resolves', file: 'html/a.html', selector: 'nav a'},
+        {type: 'same_element_on_pages', selector: 'nav'},
+        {type: 'same_element_on_pages', selector: 'nav', pages: ['index.html', 'html/a.html'], compare: 'text'},
+    ];
+    checks.forEach((check) => assert.deepEqual(roundTrip(check), check));
+    assert.ok(fieldsOf(typeInfo('dom_exists'), true).includes('file'));
+    assert.ok(!fieldsOf(typeInfo('dom_exists'), false).includes('file'));
+    assert.deepEqual(TYPES.filter((t) => t.site).map((t) => t.type), ['link_resolves', 'same_element_on_pages']);
 });

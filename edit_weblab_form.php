@@ -22,6 +22,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use qtype_weblab\local\site;
+
 /**
  * WebLab question editing form: the weblab-v1 configuration (the visual builder comes in phase 3b).
  *
@@ -61,6 +63,51 @@ class qtype_weblab_edit_form extends question_edit_form {
     }
 
     /**
+     * What is wrong with the three files and the solution of a configuration.
+     *
+     * @param array $config
+     * @return string|null the message
+     */
+    private static function files_error(array $config): ?string {
+        foreach (qtype_weblab_question::FILES as $name) {
+            $content = $config['files'][$name] ?? '';
+            if (!is_string($content) || strlen($content) > qtype_weblab_question::MAX_FILE_BYTES) {
+                return get_string('error_file', 'qtype_weblab', $name);
+            }
+        }
+        $solution = $config['solution'] ?? [];
+        if (!is_array($solution)) {
+            return get_string('error_solution', 'qtype_weblab');
+        }
+        foreach (qtype_weblab_question::FILES as $name) {
+            $content = $solution[$name] ?? '';
+            if (!is_string($content) || strlen($content) > qtype_weblab_question::MAX_FILE_BYTES) {
+                return get_string('error_solution', 'qtype_weblab');
+            }
+        }
+        return null;
+    }
+
+    /**
+     * What is wrong with the site and the solution of a configuration.
+     *
+     * @param array $config
+     * @return string|null the message
+     */
+    private static function site_error(array $config): ?string {
+        if (!site::is_valid($config['files'])) {
+            return get_string('error_site', 'qtype_weblab');
+        }
+        if (isset($config['linkmode']) && !in_array($config['linkmode'], site::LINK_MODES, true)) {
+            return get_string('error_linkmode', 'qtype_weblab');
+        }
+        if (!empty($config['solution']) && !site::is_valid($config['solution'])) {
+            return get_string('error_solution_site', 'qtype_weblab');
+        }
+        return null;
+    }
+
+    /**
      * Validate the configuration.
      *
      * @param array $fromform
@@ -73,23 +120,9 @@ class qtype_weblab_edit_form extends question_edit_form {
         if (!is_array($config) || ($config['schema'] ?? '') !== 'weblab-v1') {
             $errors['config'] = get_string('error_config', 'qtype_weblab');
         } else {
-            foreach (qtype_weblab_question::FILES as $name) {
-                $content = $config['files'][$name] ?? '';
-                if (!is_string($content) || strlen($content) > qtype_weblab_question::MAX_FILE_BYTES) {
-                    $errors['config'] = get_string('error_file', 'qtype_weblab', $name);
-                    break;
-                }
-            }
-            $solution = $config['solution'] ?? [];
-            if (!isset($errors['config']) && !is_array($solution)) {
-                $errors['config'] = get_string('error_solution', 'qtype_weblab');
-            }
-            foreach (is_array($solution) && !isset($errors['config']) ? qtype_weblab_question::FILES : [] as $name) {
-                $content = $solution[$name] ?? '';
-                if (!is_string($content) || strlen($content) > qtype_weblab_question::MAX_FILE_BYTES) {
-                    $errors['config'] = get_string('error_solution', 'qtype_weblab');
-                    break;
-                }
+            $problem = site::is_site($config['files'] ?? null) ? self::site_error($config) : self::files_error($config);
+            if ($problem !== null) {
+                $errors['config'] = $problem;
             }
             $assertions = $config['assertions'] ?? [];
             if (!isset($errors['config']) && !is_array($assertions)) {

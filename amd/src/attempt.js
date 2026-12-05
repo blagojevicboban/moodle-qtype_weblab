@@ -26,22 +26,44 @@ import Notification from 'core/notification';
 import {mount} from 'filter_weblab/viewer';
 import {runProbes} from 'filter_weblab/engine/probe';
 import {selectPacks, loadPacks} from 'filter_weblab/packs';
+import {isSite} from 'filter_weblab/engine/site';
+
+/** The input that holds the files of a site, as JSON. */
+const SITE_INPUT = 'sitefiles';
 
 /** Forms that already wait for the measurements of their questions. */
 const pending = new WeakMap();
 
 /**
+ * The files the hidden inputs of a question hold.
+ *
+ * @param {Object} inputs by name
+ * @returns {Object|null} {html, css, js} or the map of paths of a site; null when the saved site cannot be read
+ */
+const readFiles = (inputs) => {
+    if (inputs[SITE_INPUT]) {
+        try {
+            return JSON.parse(inputs[SITE_INPUT].value);
+        } catch (e) {
+            return null;
+        }
+    }
+    const files = {};
+    ['html', 'css', 'js'].forEach((name) => {
+        files[name] = inputs[name] ? inputs[name].value : '';
+    });
+    return files;
+};
+
+/**
  * Measure the browser checks of one question when its files changed since the last measurement.
  *
- * @param {Object} question {inputs, probes, libs, measuredFor}
+ * @param {Object} question {inputs, probes, libs, linkmode, measuredFor}
  * @returns {Promise<void>}
  */
 const measure = async(question) => {
-    const files = {};
-    ['html', 'css', 'js'].forEach((name) => {
-        files[name] = question.inputs[name] ? question.inputs[name].value : '';
-    });
-    const key = JSON.stringify(files);
+    const files = readFiles(question.inputs) || {};
+    const key = question.currentKey();
     if (question.measuredFor === key) {
         return;
     }
@@ -51,7 +73,7 @@ const measure = async(question) => {
     } catch (e) {
         libs = {};
     }
-    const results = await runProbes(files, question.probes, libs);
+    const results = await runProbes(files, question.probes, Object.assign({}, libs, {linkmode: question.linkmode}));
     question.inputs.observations.value = JSON.stringify(results);
     question.measuredFor = key;
 };
@@ -104,7 +126,7 @@ const watchForm = (form, question) => {
  *
  * @param {Object} params
  * @param {string} params.containerId element that receives the widget
- * @param {Object} params.inputIds ids of the hidden inputs by name (html, css, js, observations)
+ * @param {Object} params.inputIds ids of the hidden inputs by name (html, css, js or sitefiles, and observations)
  * @param {Object} params.config weblab-v1 configuration of the question, without its checks
  * @param {Object} params.probes what to measure for the browser checks, by check index
  * @param {boolean} params.readOnly review mode
@@ -116,21 +138,23 @@ export const init = (params) => {
         return;
     }
     const inputs = {};
-    const files = {};
     Object.keys(params.inputIds).forEach((name) => {
         inputs[name] = document.getElementById(params.inputIds[name]);
-        if (name !== 'observations') {
-            files[name] = inputs[name] ? inputs[name].value : '';
-        }
     });
     // The editors start from the saved response; Reset goes back to the starting files of the question.
     const config = Object.assign({}, params.config);
     const start = Object.assign({}, config.files || {});
-    mount(container, Object.assign(config, {files}), {
+    const site = isSite(start);
+    const files = readFiles(inputs);
+    mount(container, Object.assign(config, {files: files && (!site || isSite(files)) ? files : start}), {
         readOnly: params.readOnly,
         startFiles: start,
         allowedLibs: params.allowedLibs,
         onChange: (changed) => {
+            if (site) {
+                inputs[SITE_INPUT].value = JSON.stringify(changed);
+                return;
+            }
             Object.keys(inputs).forEach((name) => {
                 if (inputs[name] && typeof changed[name] === 'string') {
                     inputs[name].value = changed[name];
@@ -148,8 +172,9 @@ export const init = (params) => {
         inputs,
         probes,
         libs: selectPacks(config.libs, params.allowedLibs).allowed,
+        linkmode: config.linkmode,
         measuredFor: null,
-        currentKey: () => JSON.stringify({html: inputs.html.value, css: inputs.css.value, js: inputs.js.value}),
+        currentKey: () => JSON.stringify(readFiles(inputs)),
     };
     // A saved response that already has measurements does not need new ones until it changes.
     if (inputs.observations.value) {

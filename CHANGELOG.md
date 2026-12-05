@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Sites of several files: when `files` is a map of paths the response is the whole site. Checks take `file`; new
+  server checks `link_resolves` and `same_element_on_pages`. Needs the filter_weblab version with sites.
+
 ## 0.4.0 (2026120500), 2026-12-05
 
 - New server check html_valid ("Valid HTML"): no unclosed or wrongly nested elements and similar mistakes; rules

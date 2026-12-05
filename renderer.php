@@ -44,7 +44,12 @@ class qtype_weblab_renderer extends qtype_renderer {
         $containerid = 'qtype-weblab-' . $qa->get_outer_question_div_unique_id();
         $output = html_writer::tag('div', $question->format_questiontext($qa), ['class' => 'qtext']);
         $inputs = [];
-        foreach (array_merge(qtype_weblab_question::FILES, ['observations']) as $name) {
+        $names = qtype_weblab_question::FILES;
+        if ($question->is_site()) {
+            $names = [qtype_weblab_question::SITE_VAR];
+            $start = [qtype_weblab_question::SITE_VAR => json_encode($start)];
+        }
+        foreach (array_merge($names, ['observations']) as $name) {
             $current = $qa->get_last_qt_var($name);
             $inputs[$name] = $containerid . '-' . $name;
             $output .= html_writer::empty_tag('input', [
@@ -83,9 +88,12 @@ class qtype_weblab_renderer extends qtype_renderer {
         if (!$question->get_assertions()) {
             return '';
         }
-        $step = $qa->get_last_step_with_qt_var('html');
-        if (!$step->has_qt_var('html') && !$step->has_qt_var('css')) {
-            return '';
+        $step = $qa->get_last_step_with_qt_var(qtype_weblab_question::SITE_VAR);
+        if (!$question->is_site() || !$step->has_qt_var(qtype_weblab_question::SITE_VAR)) {
+            $step = $qa->get_last_step_with_qt_var('html');
+            if (!$step->has_qt_var('html') && !$step->has_qt_var('css')) {
+                return '';
+            }
         }
         $context = \qtype_weblab\local\feedback::context(
             $question->get_assertions(),
