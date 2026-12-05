@@ -41,6 +41,11 @@ tablet 768, mobile 375 px) and compared on the server:
 | `css_computed_count` | `selector`, `property` (for example `grid-template-columns`), `expectedTracks`, `viewport` |
 | `js_function` | `name`, `args`, `expected` |
 | `js_interaction` | `actions` (`click` or `input` with `selector`, `value`), `check` (`selector`, `count` or `min`) |
+| `canvas_calls` | `method` (a method of the 2D context, for example `arc`), `count` or `min` (default 1) |
+| `canvas_pixel` | `selector` (the canvas), `x`, `y` in canvas pixels, `expected` (`#rrggbb`, `rgb(r, g, b)` or `transparent`), `tolerance` per channel (default 16) |
+
+The canvas checks measure shortly after the page has loaded: drawing that waits for `requestAnimationFrame`, a
+timer or the user is not seen.
 
 A browser measurement can be changed by a student who knows the browser tools, so browser checks are shown as
 information and do not count, unless the configuration has `"gradebrowser": true`.

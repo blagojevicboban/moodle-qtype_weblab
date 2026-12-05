@@ -206,6 +206,39 @@ nav  >  a:hover, .card { color: var(--accent) !important; }
     }
 
     /**
+     * Canvas checks: definitions, probes without the expected values and the comparison of measurements.
+     */
+    public function test_canvas_checks(): void {
+        $calls = ['type' => 'canvas_calls', 'method' => 'arc', 'min' => 3];
+        $pixel = ['type' => 'canvas_pixel', 'selector' => 'canvas', 'x' => 10, 'y' => 20, 'expected' => '#4682B4'];
+        $this->assertNull(verifier::definition_error($calls));
+        $this->assertNull(verifier::definition_error($pixel));
+        $this->assertSame('error_check_method', verifier::definition_error(['type' => 'canvas_calls', 'method' => 'a()']));
+        $this->assertSame('error_check_point', verifier::definition_error(['x' => -1] + $pixel));
+        $this->assertSame('error_check_colour', verifier::definition_error(['expected' => 'steelblue'] + $pixel));
+        $probes = verifier::probes([$calls, $pixel]);
+        $this->assertSame(['type' => 'canvas_calls', 'viewport' => 'desktop', 'method' => 'arc'], $probes[0]);
+        $this->assertSame(['type' => 'canvas_pixel', 'viewport' => 'desktop', 'selector' => 'canvas', 'x' => 10,
+            'y' => 20], $probes[1]);
+
+        $this->assertTrue(verifier::compare($calls, ['value' => 3])[0]);
+        $this->assertFalse(verifier::compare($calls, ['value' => 2])[0]);
+        $this->assertTrue(verifier::compare(['type' => 'canvas_calls', 'method' => 'arc'], ['value' => 1])[0]);
+        $this->assertFalse(verifier::compare(['type' => 'canvas_calls', 'method' => 'arc'], ['value' => 0])[0]);
+        $this->assertTrue(verifier::compare(['type' => 'canvas_calls', 'method' => 'arc', 'count' => 0], ['value' => 0])[0]);
+        $this->assertSame([true, '#4682b4'], verifier::compare($pixel, ['value' => [70, 130, 180, 255]]));
+        $this->assertSame([true, '#508cbe'], verifier::compare($pixel, ['value' => [80, 140, 190, 255]]));
+        $this->assertFalse(verifier::compare($pixel, ['value' => [70, 130, 220, 255]])[0]);
+        $this->assertFalse(verifier::compare(['tolerance' => 0] + $pixel, ['value' => [71, 130, 180, 255]])[0]);
+        $this->assertSame([false, 'transparent'], verifier::compare($pixel, ['value' => [0, 0, 0, 0]]));
+        $this->assertTrue(verifier::compare(['expected' => 'transparent'] + $pixel, ['value' => [0, 0, 0, 0]])[0]);
+        $this->assertFalse(verifier::compare($pixel, ['value' => 'red'])[0]);
+        $this->assertSame([0, 0, 0, 255], verifier::parse_colour('rgb(0, 0, 0)'));
+        $this->assertSame([255, 0, 170, 255], verifier::parse_colour('#F0a'));
+        $this->assertNull(verifier::parse_colour('rgb(300, 0, 0)'));
+    }
+
+    /**
      * Weights and invalid checks.
      */
     public function test_weights_and_definitions(): void {
