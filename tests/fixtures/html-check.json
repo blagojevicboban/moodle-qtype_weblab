@@ -1,0 +1,254 @@
+[
+  {
+    "html": "",
+    "problems": []
+  },
+  {
+    "html": "<h1>Title</h1>\n<p>Text with <em>stress</em>.</p>",
+    "problems": []
+  },
+  {
+    "html": "<ul>\n<li>One\n<li>Two\n</ul>",
+    "problems": []
+  },
+  {
+    "html": "<table><tr><td>1<td>2<tr><td>3</table>",
+    "problems": []
+  },
+  {
+    "html": "<div>\n<span>open\n</div>",
+    "problems": [
+      {
+        "rule": "misnested",
+        "line": 2,
+        "tag": "span",
+        "other": "div"
+      }
+    ]
+  },
+  {
+    "html": "<b><i>wrong</b></i>",
+    "problems": [
+      {
+        "rule": "misnested",
+        "line": 1,
+        "tag": "i",
+        "other": "b"
+      }
+    ]
+  },
+  {
+    "html": "<p>text</p></div>",
+    "problems": [
+      {
+        "rule": "stray_end",
+        "line": 1,
+        "tag": "div",
+        "other": ""
+      }
+    ]
+  },
+  {
+    "html": "<div>\n  <h2>open",
+    "problems": [
+      {
+        "rule": "unclosed",
+        "line": 1,
+        "tag": "div",
+        "other": ""
+      },
+      {
+        "rule": "unclosed",
+        "line": 2,
+        "tag": "h2",
+        "other": ""
+      }
+    ]
+  },
+  {
+    "html": "<br></br>\n<img src=\"a.png\"></img>",
+    "problems": [
+      {
+        "rule": "void_end",
+        "line": 1,
+        "tag": "br",
+        "other": ""
+      },
+      {
+        "rule": "void_end",
+        "line": 2,
+        "tag": "img",
+        "other": ""
+      }
+    ]
+  },
+  {
+    "html": "<div />\n<br />\n</div>",
+    "problems": [
+      {
+        "rule": "self_closing",
+        "line": 1,
+        "tag": "div",
+        "other": ""
+      }
+    ]
+  },
+  {
+    "html": "<svg viewBox=\"0 0 1 1\"><circle r=\"1\"/><path d=\"M0 0\"/></svg>",
+    "problems": []
+  },
+  {
+    "html": "<p>One\n<div>block</div>\n</p>",
+    "problems": [
+      {
+        "rule": "p_block",
+        "line": 2,
+        "tag": "div",
+        "other": ""
+      }
+    ]
+  },
+  {
+    "html": "<p>One\n<div>block</div>",
+    "problems": []
+  },
+  {
+    "html": "<p>One<p>Two</p>",
+    "problems": []
+  },
+  {
+    "html": "<!-- fine -->\n<p>x</p>\n<!-- open",
+    "problems": [
+      {
+        "rule": "comment",
+        "line": 3,
+        "tag": "",
+        "other": ""
+      }
+    ]
+  },
+  {
+    "html": "<p id=\"a\">1</p>\n<p id=\"a\">2</p>\n<p id=\"\">3</p><p id=\"\">4</p>",
+    "problems": [
+      {
+        "rule": "duplicate_id",
+        "line": 2,
+        "tag": "p",
+        "other": "a"
+      }
+    ]
+  },
+  {
+    "html": "<a href=\"x\" HREF=\"y\">link</a>",
+    "problems": [
+      {
+        "rule": "duplicate_attr",
+        "line": 1,
+        "tag": "a",
+        "other": "href"
+      }
+    ]
+  },
+  {
+    "html": "<script>if (a < b) { document.write(\"</div>\"); }</script>\n<style>p > a {}</style>",
+    "problems": []
+  },
+  {
+    "html": "<textarea><div></textarea>",
+    "problems": []
+  },
+  {
+    "html": "<script>\nlet a = 1;",
+    "problems": [
+      {
+        "rule": "unclosed",
+        "line": 1,
+        "tag": "script",
+        "other": ""
+      }
+    ]
+  },
+  {
+    "html": "<div class=\"a>b\">x</div>\n<p>2 < 3 and <3</p>",
+    "problems": []
+  },
+  {
+    "html": "<div\n    class=\"x\"",
+    "problems": [
+      {
+        "rule": "unclosed",
+        "line": 1,
+        "tag": "div",
+        "other": ""
+      }
+    ]
+  },
+  {
+    "html": "<!DOCTYPE html>\n<html lang=\"sr\">\n<head><meta charset=\"utf-8\"><title>T</title></head>\n<body><p>x</p></body>\n</html>",
+    "problems": []
+  },
+  {
+    "html": "<html>\n<body></body>\n</html>",
+    "problems": [
+      {
+        "rule": "doctype",
+        "line": 1,
+        "tag": "",
+        "other": ""
+      },
+      {
+        "rule": "charset",
+        "line": 1,
+        "tag": "",
+        "other": ""
+      },
+      {
+        "rule": "lang",
+        "line": 1,
+        "tag": "",
+        "other": ""
+      }
+    ]
+  },
+  {
+    "html": "<!doctype html>\n<head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\"></head><body></body>",
+    "problems": [
+      {
+        "rule": "lang",
+        "line": 1,
+        "tag": "",
+        "other": ""
+      }
+    ]
+  },
+  {
+    "html": "<dl><dt>a<dd>b<dt>c<dd>d</dl>\n<select><optgroup label=\"g\"><option>1<option>2<optgroup label=\"h\"><option>3</select>",
+    "problems": []
+  },
+  {
+    "html": "<ul><li><b>bold<li>next</ul>",
+    "problems": [
+      {
+        "rule": "misnested",
+        "line": 1,
+        "tag": "b",
+        "other": "ul"
+      }
+    ]
+  },
+  {
+    "html": "<h1>Ђурђевак</h1>\n<p>čćšžđ <strong>x</p>",
+    "problems": [
+      {
+        "rule": "misnested",
+        "line": 2,
+        "tag": "strong",
+        "other": "p"
+      }
+    ]
+  },
+  {
+    "html": "<ul>\n  <li>a\n    <ul>\n      <li>b</li>\n    </ul>\n  </li>\n</ul>",
+    "problems": []
+  }
+]

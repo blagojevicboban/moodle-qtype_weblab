@@ -24,7 +24,7 @@ use DOMXPath;
  * Checks of a WebLab response.
  *
  * Server-verified checks look at the files as written (the HTML before any script runs, and the CSS text):
- * dom_exists, dom_count, dom_text, dom_attr, a11y_check and css_rule_exists.
+ * dom_exists, dom_count, dom_text, dom_attr, a11y_check, css_rule_exists and html_valid.
  *
  * Browser checks need a real page (computed styles, events, functions, canvas): css_computed, css_computed_count,
  * js_interaction, js_function, canvas_calls and canvas_pixel. The browser only measures (it gets the selector,
@@ -38,7 +38,8 @@ use DOMXPath;
  */
 class verifier {
     /** @var string[] Checks the server verifies itself. */
-    public const SERVER_TYPES = ['dom_exists', 'dom_count', 'dom_text', 'dom_attr', 'a11y_check', 'css_rule_exists'];
+    public const SERVER_TYPES = ['dom_exists', 'dom_count', 'dom_text', 'dom_attr', 'a11y_check', 'css_rule_exists',
+        'html_valid'];
 
     /** @var string[] Checks measured in the browser. */
     public const BROWSER_TYPES = ['css_computed', 'css_computed_count', 'js_interaction', 'js_function', 'canvas_calls',
@@ -88,12 +89,18 @@ class verifier {
         if (isset($assertion['weight']) && (!is_numeric($assertion['weight']) || $assertion['weight'] < 0)) {
             return 'error_check_weight';
         }
-        $noselector = ['a11y_check', 'css_rule_exists', 'js_function', 'js_interaction', 'canvas_calls'];
+        $noselector = ['a11y_check', 'css_rule_exists', 'html_valid', 'js_function', 'js_interaction', 'canvas_calls'];
         $needsselector = !in_array($type, $noselector, true);
         if ($needsselector && !self::valid_selector($assertion['selector'] ?? null)) {
             return 'error_check_selector';
         }
         switch ($type) {
+            case 'html_valid':
+                $allow = $assertion['allow'] ?? [];
+                if (!is_array($allow) || array_filter($allow, fn($rule) => !in_array($rule, htmlcheck::RULES, true))) {
+                    return 'error_check_allow';
+                }
+                break;
             case 'dom_count':
                 if (!isset($assertion['expected']) && !isset($assertion['min']) && !isset($assertion['max'])) {
                     return 'error_check_expected';
@@ -341,8 +348,28 @@ class verifier {
                 return [$bad === 0, (string) $bad];
             case 'css_rule_exists':
                 return [$this->css_rule_exists($a), ''];
+            case 'html_valid':
+                return $this->check_html($a['allow'] ?? []);
         }
         return [false, ''];
+    }
+
+    /**
+     * html_valid: the HTML has no problem of a rule that is not allowed.
+     *
+     * @param string[] $allow rules that are not counted
+     * @return array [bool, string: the first problem]
+     */
+    private function check_html(array $allow): array {
+        $problems = array_values(array_filter(
+            htmlcheck::check((string) ($this->files['html'] ?? '')),
+            fn($p) => !in_array($p['rule'], $allow, true)
+        ));
+        if (!$problems) {
+            return [true, ''];
+        }
+        $first = get_string('html_' . $problems[0]['rule'], 'filter_weblab', (object) $problems[0]);
+        return [false, \core_text::substr($first, 0, 200)];
     }
 
     /**

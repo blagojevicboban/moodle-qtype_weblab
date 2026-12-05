@@ -26,7 +26,7 @@
 
 /**
  * Fields of the builder. Kinds: text, number, select, checkbox, args (JSON list without brackets), json (any JSON
- * value), actions (one action per line).
+ * value), actions (one action per line), list (words separated by commas).
  */
 export const FIELDS = {
     selector: {kind: 'text', required: true},
@@ -55,6 +55,7 @@ export const FIELDS = {
     y: {kind: 'number', required: true},
     colour: {kind: 'text', key: 'expected', required: true},
     tolerance: {kind: 'number'},
+    allow: {kind: 'list'},
 };
 
 /** Check types in the order of the builder, with their fields. */
@@ -65,6 +66,7 @@ export const TYPES = [
     {type: 'dom_attr', source: 'server', fields: ['selector', 'attribute', 'expected']},
     {type: 'a11y_check', source: 'server', fields: ['rule']},
     {type: 'css_rule_exists', source: 'server', fields: ['atrule', 'selector', 'property', 'value']},
+    {type: 'html_valid', source: 'server', fields: ['allow']},
     {type: 'css_computed', source: 'browser', fields: ['selector', 'property', 'expected', 'viewport']},
     {type: 'css_computed_count', source: 'browser', fields: ['selector', 'property', 'expectedtracks', 'viewport']},
     {type: 'js_function', source: 'browser', fields: ['name', 'args', 'result']},
@@ -79,7 +81,7 @@ export const COMMON = ['weight', 'message'];
 /** Keys of the check that the builder writes (the rest of a check is kept as it is). */
 const OWNED = ['type', 'selector', 'expected', 'min', 'max', 'match', 'ignorecase', 'attribute', 'rule', 'atrule',
     'property', 'value', 'expectedTracks', 'name', 'args', 'actions', 'check', 'viewport', 'method', 'count', 'x', 'y',
-    'tolerance', 'weight', 'message'];
+    'tolerance', 'allow', 'weight', 'message'];
 
 /**
  * The type entry of a check type.
@@ -184,6 +186,17 @@ export const parseActions = (text) => text.split('\n').map((line) => line.trim()
 });
 
 /**
+ * Read a list of words separated by commas or spaces; undefined when there is none.
+ *
+ * @param {string} text
+ * @returns {string[]|undefined}
+ */
+const parseList = (text) => {
+    const list = text.split(/[\s,]+/).filter((word) => word !== '');
+    return list.length ? list : undefined;
+};
+
+/**
  * The values of the builder fields of a check.
  *
  * @param {Object} check
@@ -218,6 +231,9 @@ export const toValues = (check) => {
                 break;
             case 'actions':
                 values[name] = formatActions(value);
+                break;
+            case 'list':
+                values[name] = Array.isArray(value) ? value.join(', ') : '';
                 break;
             case 'select':
                 values[name] = field.options.includes(value) ? value : field.options[0];
@@ -265,6 +281,8 @@ const readField = (type, name, raw, text) => {
             return text.trim() !== '' ? parseJson(text.trim()) : undefined;
         case 'actions':
             return parseActions(text);
+        case 'list':
+            return parseList(text);
         case 'select':
             return text !== '' && DEFAULTS[name] !== text ? text : undefined;
         default:
