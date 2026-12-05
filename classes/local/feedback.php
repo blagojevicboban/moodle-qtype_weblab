@@ -125,6 +125,16 @@ class feedback {
             case 'css_computed_count':
                 $data['expected'] = (string) $a['expectedTracks'];
                 return get_string('check_css_computed_count', 'qtype_weblab', $data);
+            case 'canvas_calls':
+                if (isset($a['count'])) {
+                    $count = (string) $a['count'];
+                } else {
+                    $count = get_string('range_min', 'qtype_weblab', $a['min'] ?? 1);
+                }
+                return get_string('check_canvas_calls', 'qtype_weblab', ['method' => $a['method'], 'count' => $count]);
+            case 'canvas_pixel':
+                return get_string('check_canvas_pixel', 'qtype_weblab', ['selector' => $a['selector'], 'x' => $a['x'],
+                    'y' => $a['y'], 'expected' => $a['expected']]);
             case 'js_function':
                 $args = implode(', ', array_map('json_encode', array_values((array) ($a['args'] ?? []))));
                 return get_string('check_js_function', 'qtype_weblab', ['name' => $a['name'], 'args' => $args,

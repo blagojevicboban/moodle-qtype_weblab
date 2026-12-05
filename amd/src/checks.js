@@ -49,6 +49,12 @@ export const FIELDS = {
     checkselector: {kind: 'text', required: true},
     checkcount: {kind: 'number'},
     viewport: {kind: 'select', options: ['desktop', 'tablet', 'mobile']},
+    method: {kind: 'text', required: true},
+    calls: {kind: 'number', key: 'count'},
+    x: {kind: 'number', required: true},
+    y: {kind: 'number', required: true},
+    colour: {kind: 'text', key: 'expected', required: true},
+    tolerance: {kind: 'number'},
 };
 
 /** Check types in the order of the builder, with their fields. */
@@ -63,6 +69,8 @@ export const TYPES = [
     {type: 'css_computed_count', source: 'browser', fields: ['selector', 'property', 'expectedtracks', 'viewport']},
     {type: 'js_function', source: 'browser', fields: ['name', 'args', 'result']},
     {type: 'js_interaction', source: 'browser', fields: ['actions', 'checkselector', 'checkcount', 'viewport']},
+    {type: 'canvas_calls', source: 'browser', fields: ['method', 'calls', 'min']},
+    {type: 'canvas_pixel', source: 'browser', fields: ['selector', 'x', 'y', 'colour', 'tolerance']},
 ];
 
 /** Fields every check has. */
@@ -70,7 +78,8 @@ export const COMMON = ['weight', 'message'];
 
 /** Keys of the check that the builder writes (the rest of a check is kept as it is). */
 const OWNED = ['type', 'selector', 'expected', 'min', 'max', 'match', 'ignorecase', 'attribute', 'rule', 'atrule',
-    'property', 'value', 'expectedTracks', 'name', 'args', 'actions', 'check', 'viewport', 'weight', 'message'];
+    'property', 'value', 'expectedTracks', 'name', 'args', 'actions', 'check', 'viewport', 'method', 'count', 'x', 'y',
+    'tolerance', 'weight', 'message'];
 
 /**
  * The type entry of a check type.
@@ -263,7 +272,7 @@ const readField = (type, name, raw, text) => {
             if (text === '' && !field.required && !(key === 'expected' && ['dom_text', 'css_computed'].includes(type))) {
                 return undefined;
             }
-            return ['selector', 'attribute', 'name'].includes(name) ? text.trim() : text;
+            return ['selector', 'attribute', 'name', 'method', 'colour'].includes(name) ? text.trim() : text;
     }
 };
 

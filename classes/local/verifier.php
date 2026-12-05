@@ -26,10 +26,11 @@ use DOMXPath;
  * Server-verified checks look at the files as written (the HTML before any script runs, and the CSS text):
  * dom_exists, dom_count, dom_text, dom_attr, a11y_check and css_rule_exists.
  *
- * Browser checks need a real page (computed styles, events, functions): css_computed, css_computed_count,
- * js_interaction and js_function. The browser only measures (it gets the selector, never the expected value) and the
- * server compares the measurement with the expected value. A student controls the browser and can fake a
- * measurement, so these results are "browser-reported" and count towards the mark only when the question says so.
+ * Browser checks need a real page (computed styles, events, functions, canvas): css_computed, css_computed_count,
+ * js_interaction, js_function, canvas_calls and canvas_pixel. The browser only measures (it gets the selector,
+ * never the expected value) and the server compares the measurement with the expected value. A student controls
+ * the browser and can fake a measurement, so these results are "browser-reported" and count towards the mark only
+ * when the question says so.
  *
  * @package    qtype_weblab
  * @copyright  2026 Boban Blagojević
@@ -40,7 +41,11 @@ class verifier {
     public const SERVER_TYPES = ['dom_exists', 'dom_count', 'dom_text', 'dom_attr', 'a11y_check', 'css_rule_exists'];
 
     /** @var string[] Checks measured in the browser. */
-    public const BROWSER_TYPES = ['css_computed', 'css_computed_count', 'js_interaction', 'js_function'];
+    public const BROWSER_TYPES = ['css_computed', 'css_computed_count', 'js_interaction', 'js_function', 'canvas_calls',
+        'canvas_pixel'];
+
+    /** @var int Default difference allowed per colour channel in canvas_pixel. */
+    public const PIXEL_TOLERANCE = 16;
 
     /** @var string[] Rules of a11y_check. */
     public const A11Y_RULES = ['img_alt', 'input_label', 'heading_order', 'button_name', 'link_name', 'table_headers'];
@@ -83,7 +88,8 @@ class verifier {
         if (isset($assertion['weight']) && (!is_numeric($assertion['weight']) || $assertion['weight'] < 0)) {
             return 'error_check_weight';
         }
-        $needsselector = !in_array($type, ['a11y_check', 'css_rule_exists', 'js_function', 'js_interaction'], true);
+        $noselector = ['a11y_check', 'css_rule_exists', 'js_function', 'js_interaction', 'canvas_calls'];
+        $needsselector = !in_array($type, $noselector, true);
         if ($needsselector && !self::valid_selector($assertion['selector'] ?? null)) {
             return 'error_check_selector';
         }
@@ -147,8 +153,74 @@ class verifier {
                 }
                 break;
         }
+        if (in_array($type, ['canvas_calls', 'canvas_pixel'], true)) {
+            $problem = self::canvas_error($assertion);
+            if ($problem !== null) {
+                return $problem;
+            }
+        }
         if (isset($assertion['viewport']) && !in_array($assertion['viewport'], self::VIEWPORTS, true)) {
             return 'error_check_viewport';
+        }
+        return null;
+    }
+
+    /**
+     * Problems of a canvas check.
+     *
+     * @param array $a
+     * @return string|null
+     */
+    private static function canvas_error(array $a): ?string {
+        if ($a['type'] === 'canvas_calls') {
+            $method = $a['method'] ?? null;
+            if (!is_string($method) || !preg_match('/^[A-Za-z]+$/', $method)) {
+                return 'error_check_method';
+            }
+            foreach (['count', 'min'] as $key) {
+                if (isset($a[$key]) && (!is_numeric($a[$key]) || $a[$key] < 0)) {
+                    return 'error_check_expected';
+                }
+            }
+            return null;
+        }
+        foreach (['x', 'y'] as $key) {
+            if (!isset($a[$key]) || !is_numeric($a[$key]) || $a[$key] < 0) {
+                return 'error_check_point';
+            }
+        }
+        if (self::parse_colour($a['expected'] ?? null) === null) {
+            return 'error_check_colour';
+        }
+        if (isset($a['tolerance']) && (!is_numeric($a['tolerance']) || $a['tolerance'] < 0)) {
+            return 'error_check_expected';
+        }
+        return null;
+    }
+
+    /**
+     * A colour written as #rgb, #rrggbb, rgb(r, g, b) or transparent.
+     *
+     * @param mixed $colour
+     * @return int[]|null [r, g, b, a], null when it is not such a colour
+     */
+    public static function parse_colour($colour): ?array {
+        if (!is_string($colour)) {
+            return null;
+        }
+        $colour = strtolower(trim($colour));
+        if ($colour === 'transparent') {
+            return [0, 0, 0, 0];
+        }
+        if (preg_match('/^#([0-9a-f])([0-9a-f])([0-9a-f])$/', $colour, $m)) {
+            return [hexdec($m[1] . $m[1]), hexdec($m[2] . $m[2]), hexdec($m[3] . $m[3]), 255];
+        }
+        if (preg_match('/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/', $colour, $m)) {
+            return [hexdec($m[1]), hexdec($m[2]), hexdec($m[3]), 255];
+        }
+        if (preg_match('/^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/', $colour, $m)) {
+            $rgb = [(int) $m[1], (int) $m[2], (int) $m[3]];
+            return max($rgb) > 255 ? null : [$rgb[0], $rgb[1], $rgb[2], 255];
         }
         return null;
     }
@@ -181,6 +253,14 @@ class verifier {
                 case 'css_computed_count':
                     $probe['selector'] = $a['selector'];
                     $probe['property'] = (string) ($a['property'] ?? '');
+                    break;
+                case 'canvas_calls':
+                    $probe['method'] = $a['method'];
+                    break;
+                case 'canvas_pixel':
+                    $probe['selector'] = $a['selector'];
+                    $probe['x'] = (int) $a['x'];
+                    $probe['y'] = (int) $a['y'];
                     break;
                 case 'js_function':
                     $probe['name'] = $a['name'];
@@ -474,7 +554,15 @@ class verifier {
             return [false, \core_text::substr((string) $observation['error'], 0, 200)];
         }
         $value = $observation['value'];
+        if ($a['type'] === 'canvas_pixel') {
+            return self::compare_pixel($a, $value);
+        }
         switch ($a['type']) {
+            case 'canvas_calls':
+                $n = is_numeric($value) ? (int) $value : -1;
+                $min = $a['min'] ?? (isset($a['count']) ? 0 : 1);
+                $passed = $n >= 0 && (!isset($a['count']) || $n === (int) $a['count']) && $n >= (int) $min;
+                break;
             case 'css_computed':
                 $passed = is_scalar($value) && self::same_css_value((string) $value, (string) $a['expected']);
                 break;
@@ -495,6 +583,30 @@ class verifier {
         }
         $shown = is_scalar($value) ? (string) $value : json_encode($value);
         return [$passed, \core_text::substr((string) $shown, 0, 200)];
+    }
+
+    /**
+     * Compare a measured pixel [r, g, b, a] with the colour of a canvas_pixel check.
+     *
+     * @param array $a the check
+     * @param mixed $value what the browser reported
+     * @return array [bool passed, string detail: the colour found]
+     */
+    private static function compare_pixel(array $a, $value): array {
+        if (!is_array($value) || count($value) !== 4 || count(array_filter($value, 'is_numeric')) !== 4) {
+            return [false, ''];
+        }
+        $value = array_map('intval', array_values($value));
+        $expected = self::parse_colour($a['expected']);
+        $tolerance = (int) ($a['tolerance'] ?? self::PIXEL_TOLERANCE);
+        // A transparent pixel has no colour: only the alpha channel counts.
+        $channels = $expected[3] === 0 ? [3] : [0, 1, 2, 3];
+        $passed = true;
+        foreach ($channels as $i) {
+            $passed = $passed && abs($value[$i] - $expected[$i]) <= $tolerance;
+        }
+        $shown = $value[3] === 0 ? 'transparent' : sprintf('#%02x%02x%02x', $value[0], $value[1], $value[2]);
+        return [$passed, $shown];
     }
 
     /**
