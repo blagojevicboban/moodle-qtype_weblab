@@ -3,8 +3,13 @@
 Web programming questions: the student writes HTML, CSS and JavaScript and sees the page live in the secure WebLab
 preview (from `filter_weblab`), with a console and a Desktop / Tablet / Mobile width switch.
 
-**Status: 0.3.0 alpha (phase 3b).** A question with checks is graded automatically; a question without checks is
-graded by the teacher, like an essay. The review lists every check with its result.
+**Status: 0.4.0 alpha.** A question with checks is graded automatically; a question without checks is graded by the
+teacher, like an essay. The review lists every check with its result.
+
+## What's New in v0.4.0
+
+- Server check **Valid HTML** (`html_valid`).
+- Browser checks for **canvas** drawings (`canvas_calls`, `canvas_pixel`).
 
 ## Check builder and solution test
 
@@ -64,7 +69,7 @@ the weighted share of passed checks.
 
 ## Requirements
 
-Moodle 4.5 to 5.3, PHP 8.2 or later, `filter_weblab` 0.3.0 or later.
+Moodle 4.5 to 5.3, PHP 8.2 or later, `filter_weblab` 0.5.0 or later.
 
 ## License
 

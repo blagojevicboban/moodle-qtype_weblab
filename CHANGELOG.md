@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 (2026120500), 2026-12-05
+
+- New server check html_valid ("Valid HTML"): no unclosed or wrongly nested elements and similar mistakes; rules
+  that should not count can be listed in allow.
+- New browser checks canvas_calls (calls of a canvas method) and canvas_pixel (colour of a pixel, with a tolerance).
+- The solution test shows found values that name HTML tags as written.
+- Requires filter_weblab 0.5.0.
+
 ## 0.3.0 (2026120302), 2026-12-03
 
 - Phase 3b: visual check builder in the editing form. Add checks by type, fill in their fields, move or remove them,
