@@ -46,6 +46,8 @@ test('every check of the README survives the builder unchanged', () => {
         {type: 'js_interaction', actions: [{type: 'input', selector: '#name', value: 'Ana = B'}, {type: 'click', selector: '#add'}],
             check: {selector: 'li', count: 1}, viewport: 'tablet'},
         {type: 'js_interaction', actions: [{type: 'click', selector: 'button[data-x="1"]'}], check: {selector: '.open', min: 1}},
+        {type: 'html_valid'},
+        {type: 'html_valid', allow: ['doctype', 'lang']},
         {type: 'canvas_calls', method: 'arc', min: 3},
         {type: 'canvas_calls', method: 'fillRect', count: 2},
         {type: 'canvas_pixel', selector: 'canvas', x: 0, y: 25, expected: '#ff0000', tolerance: 5},

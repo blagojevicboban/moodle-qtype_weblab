@@ -157,7 +157,8 @@ class run_checks extends external_api {
                 'statuslabel' => new external_value(PARAM_TEXT, 'Status for screen readers'),
                 'browser' => new external_value(PARAM_BOOL, 'Measured in the browser'),
                 'counted' => new external_value(PARAM_BOOL, 'Counts towards the mark'),
-                'found' => new external_value(PARAM_TEXT, 'Value found, for failed checks'),
+                // Raw text: a value may name HTML tags. The template escapes it.
+                'found' => new external_value(PARAM_RAW, 'Value found, for failed checks'),
             ])),
         ]);
     }

@@ -31,6 +31,7 @@ Checked on the server (PHP DOMDocument and a CSS parser), always count towards t
 | `dom_attr` | `selector`, `attribute`, `expected` (optional) | every match has the attribute (with that value) |
 | `a11y_check` | `rule`: `img_alt`, `input_label`, `heading_order`, `button_name`, `link_name`, `table_headers` | no element breaks the rule |
 | `css_rule_exists` | `selector`, `property`, `value`, `atrule` (each optional) | a rule in the CSS has them |
+| `html_valid` | `allow` (optional list of rules that are not counted) | the HTML has no unclosed or wrongly nested elements and similar mistakes (the *Check HTML* button of the filter) |
 
 Measured in the browser when the student submits (a hidden sandbox at the width of `viewport`: desktop 1200,
 tablet 768, mobile 375 px) and compared on the server:

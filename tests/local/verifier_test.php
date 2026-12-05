@@ -206,6 +206,37 @@ nav  >  a:hover, .card { color: var(--accent) !important; }
     }
 
     /**
+     * The HTML check gives the same problems as the one of filter_weblab on the shared cases.
+     */
+    public function test_htmlcheck_cases(): void {
+        $cases = json_decode(file_get_contents(__DIR__ . '/../fixtures/html-check.json'), true);
+        $this->assertGreaterThan(25, count($cases));
+        foreach ($cases as $case) {
+            $this->assertEquals($case['problems'], \qtype_weblab\local\htmlcheck::check($case['html']), $case['html']);
+        }
+    }
+
+    /**
+     * html_valid: allowed rules are not counted; the first problem is shown.
+     */
+    public function test_html_valid(): void {
+        $html = "<html>\n<body><b><i>x</b></i></body></html>";
+        $verifier = new verifier(['html' => $html]);
+        [$passed, $detail] = $verifier->check(['type' => 'html_valid']);
+        $this->assertFalse($passed);
+        $this->assertStringContainsString('meta charset', $verifier->check(['type' => 'html_valid',
+            'allow' => ['doctype']])[1]);
+        $this->assertStringContainsString('<i>', $verifier->check(['type' => 'html_valid',
+            'allow' => ['doctype', 'charset', 'lang']])[1]);
+        $this->assertTrue($verifier->check(['type' => 'html_valid',
+            'allow' => ['doctype', 'charset', 'lang', 'misnested']])[0]);
+        $this->assertTrue((new verifier(['html' => '<p>one<p>two']))->check(['type' => 'html_valid'])[0]);
+        $this->assertNull(verifier::definition_error(['type' => 'html_valid']));
+        $this->assertSame('error_check_allow', verifier::definition_error(['type' => 'html_valid', 'allow' => ['x']]));
+        $this->assertSame('error_check_allow', verifier::definition_error(['type' => 'html_valid', 'allow' => 'lang']));
+    }
+
+    /**
      * Canvas checks: definitions, probes without the expected values and the comparison of measurements.
      */
     public function test_canvas_checks(): void {
