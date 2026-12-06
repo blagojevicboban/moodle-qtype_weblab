@@ -10,17 +10,17 @@
   <p><strong>Live demo:</strong> try the plugins on <a href="https://demo.codelabedu.com" target="_blank" rel="noreferrer noopener">demo.codelabedu.com</a>. Log in as a guest, or use the demo accounts <strong>teacher</strong> and <strong>student</strong> (to take the quizzes), password <strong>Demo-2026</strong>. Everything is reset every night.</p>
 
   <hr>
-  <p><strong>What's new in 0.4.0</strong></p>
+  <p><strong>What's new in 0.5.0</strong></p>
   <ul>
-    <li><strong>Valid HTML check:</strong> verified on the server; rules that should not count can be left out.</li>
-    <li><strong>Canvas checks:</strong> count the calls of a canvas method or compare the colour of a pixel.</li>
+    <li><strong>Sites of several files:</strong> the student writes a whole site and every check can name its file.</li>
+    <li><strong>New server checks:</strong> every link of a page leads somewhere in the site, and an element such as the navigation is the same on every page.</li>
   </ul>
 
   <hr>
   <p><strong>Features</strong></p>
   <ul>
     <li><strong>Live sandboxed editor in quizzes:</strong> students write HTML, CSS and JavaScript in the WebLab CodeMirror editor with a live preview, console, Desktop / Tablet / Mobile width switch and layout/accessibility tools.</li>
-    <li><strong>Server-verified checks:</strong> PHP evaluates DOM structure (<code>dom_exists</code>, <code>dom_count</code>, <code>dom_text</code>, <code>dom_attr</code>), six accessibility rules (<code>a11y_check</code>) CSS rules (<code>css_rule_exists</code>) and valid HTML (<code>html_valid</code>) independently on the server.</li>
+    <li><strong>Server-verified checks:</strong> PHP evaluates DOM structure (<code>dom_exists</code>, <code>dom_count</code>, <code>dom_text</code>, <code>dom_attr</code>), six accessibility rules (<code>a11y_check</code>) CSS rules (<code>css_rule_exists</code>), valid HTML (<code>html_valid</code>), links within a site (<code>link_resolves</code>) and repeated elements (<code>same_element_on_pages</code>) independently on the server.</li>
     <li><strong>Browser-measured checks:</strong> measures computed CSS styles and grid tracks at Desktop, Tablet or Mobile widths (<code>css_computed</code>, <code>css_computed_count</code>), JavaScript function outputs (<code>js_function</code>) DOM state after clicks or input (<code>js_interaction</code>) and canvas drawings (<code>canvas_calls</code>, <code>canvas_pixel</code>), then compares results on the server.</li>
     <li><strong>Exam security:</strong> expected values, teacher messages and reference solutions never reach the student page; browser checks are informational unless explicitly enabled for grading.</li>
     <li><strong>Automatic or manual grading:</strong> questions with checks are graded automatically with per-check weights and detailed feedback in review; questions without checks are graded manually like an essay.</li>
@@ -40,7 +40,7 @@
   <p><strong>Requirements</strong></p>
   <ul>
     <li><strong>Moodle:</strong> 4.5 LTS to 5.3, PHP 8.2 or later.</li>
-    <li><strong>filter_weblab:</strong> 0.5.0 or newer.</li>
+    <li><strong>filter_weblab:</strong> 0.6.0 or newer.</li>
   </ul>
 
   <hr>
