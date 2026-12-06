@@ -284,4 +284,30 @@ final class question_test extends \advanced_testcase {
         $this->assertCount(1, $restored);
         $this->assertSame($config, reset($restored)->config);
     }
+
+    /**
+     * The rubric is shown to the student and as tick boxes to the teacher who grades by hand.
+     */
+    public function test_rubric_rendering(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $q = test_question_maker::make_question('weblab', 'grid');
+        $config = json_decode($q->config, true);
+        $config['rubric'] = [['text' => 'Uses a grid', 'points' => 2], ['text' => 'Works on a phone', 'points' => 1]];
+        $q->config = json_encode($config);
+        $this->assertCount(2, $q->get_rubric());
+        $quba = question_engine::make_questions_usage_by_activity('qtype_weblab', \context_system::instance());
+        $quba->set_preferred_behaviour('deferredfeedback');
+        $slot = $quba->add_question($q, 6);
+        $quba->start_question($slot);
+        $options = new \question_display_options();
+        $html = $quba->render_question($slot, $options);
+        $this->assertStringContainsString('Uses a grid', $html);
+        $this->assertStringNotContainsString('data-criterion', $html);
+        $quba->finish_all_questions();
+        $options->manualcomment = \question_display_options::EDITABLE;
+        $html = $quba->render_question($slot, $options);
+        $this->assertSame(2, substr_count($html, 'data-criterion'));
+        $this->assertStringContainsString('data-points="2"', $html);
+    }
 }

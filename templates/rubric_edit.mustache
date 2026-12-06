@@ -1,0 +1,55 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_weblab/rubric_edit
+
+    The rubric editor of the WebLab editing form. It edits the "rubric" key of the configuration field.
+
+    Context variables required for this template:
+    * uid - prefix of element ids
+    * criteria - index, number, text, points
+    * hascriteria - there is at least one criterion
+    * canadd - another criterion can be added
+
+    Example context (json):
+    {
+        "uid": "wlr",
+        "criteria": [{"index": 0, "number": 1, "text": "The page uses a grid", "points": 2}],
+        "hascriteria": true,
+        "canadd": true
+    }
+}}
+<div class="qtype-weblab-rubricui" data-region="rubricui">
+    <h3 class="h5 mt-3">{{#str}}rubric_edit, qtype_weblab{{/str}}</h3>
+    <p class="small text-muted">{{#str}}rubric_edit_desc, qtype_weblab{{/str}}</p>
+    {{#criteria}}
+    <div class="d-flex flex-wrap align-items-end mb-2" data-region="criterion" data-index="{{index}}">
+        <div class="flex-grow-1 me-2 mr-2">
+            <label class="form-label small mb-1" for="{{uid}}-t{{index}}">{{#str}}rubric_text, qtype_weblab, {{number}}{{/str}}</label>
+            <input type="text" class="form-control form-control-sm" id="{{uid}}-t{{index}}" data-field="text" maxlength="200" value="{{text}}">
+        </div>
+        <div class="me-2 mr-2">
+            <label class="form-label small mb-1" for="{{uid}}-p{{index}}">{{#str}}rubric_pointsfield, qtype_weblab{{/str}}</label>
+            <input type="number" class="form-control form-control-sm" id="{{uid}}-p{{index}}" data-field="points" min="0.5" max="100" step="0.5" value="{{points}}">
+        </div>
+        <button type="button" class="btn btn-outline-danger btn-sm" data-action="remove">{{#str}}rubric_remove, qtype_weblab, {{number}}{{/str}}</button>
+    </div>
+    {{/criteria}}
+    {{#canadd}}
+    <button type="button" class="btn btn-secondary btn-sm" data-action="add">{{#str}}rubric_add, qtype_weblab{{/str}}</button>
+    {{/canadd}}
+</div>

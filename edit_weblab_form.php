@@ -47,6 +47,8 @@ class qtype_weblab_edit_form extends question_edit_form {
         $mform->setExpanded('weblabheader');
         // The visual builder of the checks and the solution test (qtype_weblab/edit) work on the configuration below.
         $mform->addElement('html', html_writer::div('', 'qtype-weblab-builder', ['data-region' => 'qtype-weblab-builder']));
+        $mform->addElement('html', html_writer::div('', 'qtype-weblab-rubric', ['data-region' => 'qtype-weblab-rubric']));
+        $PAGE->requires->js_call_amd('qtype_weblab/rubric_edit', 'init');
         $PAGE->requires->js_call_amd('qtype_weblab/edit', 'init', [[
             'contextid' => $this->context->id,
             'allowedLibs' => \filter_weblab\text_filter::allowed_libs(),
@@ -123,6 +125,10 @@ class qtype_weblab_edit_form extends question_edit_form {
             $problem = site::is_site($config['files'] ?? null) ? self::site_error($config) : self::files_error($config);
             if ($problem !== null) {
                 $errors['config'] = $problem;
+            }
+            $rubricerror = \qtype_weblab\local\rubric::error($config['rubric'] ?? null);
+            if (!isset($errors['config']) && $rubricerror !== null) {
+                $errors['config'] = get_string($rubricerror, 'qtype_weblab');
             }
             $assertions = $config['assertions'] ?? [];
             if (!isset($errors['config']) && !is_array($assertions)) {

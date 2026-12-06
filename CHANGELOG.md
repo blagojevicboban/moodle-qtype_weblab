@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 (2026120701), 2026-12-07
+
+- Rubric for grading by hand: the editing form has a list of criteria with points (at most 12). The student sees the
+  criteria under the exercise; in the grading form the teacher ticks them and the mark is filled in in proportion to
+  the points, and can still be changed.
+- Needs no new capability and no change of the database.
+
 ## 0.5.0 (2026120600), 2026-12-06
 
 - Sites of several files: when `files` is a map of paths the response is the whole site. Checks take `file`; new

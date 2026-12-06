@@ -90,6 +90,15 @@ class qtype_weblab_question extends question_graded_automatically {
     }
 
     /**
+     * The criteria the teacher ticks while grading by hand.
+     *
+     * @return array[] each ['text' => string, 'points' => float]
+     */
+    public function get_rubric(): array {
+        return \qtype_weblab\local\rubric::criteria($this->get_config());
+    }
+
+    /**
      * Whether browser-reported checks count towards the mark.
      *
      * @return bool

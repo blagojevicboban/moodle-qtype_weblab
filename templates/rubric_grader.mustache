@@ -1,0 +1,45 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_weblab/rubric_grader
+
+    The rubric as tick boxes in the grading form; qtype_weblab/rubric fills in the mark.
+
+    Context variables required for this template:
+    * id - element id of the container
+    * criteria - index, number, text, points
+    * total - the sum of the points
+    * maxmark - the mark of the question as text
+
+    Example context (json):
+    {
+        "id": "qtype-weblab-rubric-1",
+        "criteria": [{"index": 0, "number": 1, "text": "The page uses a grid", "points": "2"}],
+        "total": "2",
+        "maxmark": "10"
+    }
+}}
+<fieldset class="qtype-weblab-rubric-grader mt-2" id="{{id}}">
+    <legend class="h6">{{#str}}rubric_grade, qtype_weblab{{/str}}</legend>
+    {{#criteria}}
+    <div class="form-check">
+        <input type="checkbox" class="form-check-input" id="{{id}}-{{index}}" data-criterion="{{index}}" data-points="{{points}}">
+        <label class="form-check-label" for="{{id}}-{{index}}">{{text}} <span class="text-muted">({{#str}}rubric_points, qtype_weblab, {{points}}{{/str}})</span></label>
+    </div>
+    {{/criteria}}
+    <p class="small mb-0" data-region="suggested" aria-live="polite">{{#str}}rubric_suggested, qtype_weblab, {"mark": "0", "max": "{{maxmark}}"}{{/str}}</p>
+</fieldset>

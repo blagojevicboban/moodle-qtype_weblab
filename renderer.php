@@ -60,6 +60,10 @@ class qtype_weblab_renderer extends qtype_renderer {
             ]);
         }
         $output .= html_writer::tag('div', '', ['id' => $containerid, 'class' => 'qtype-weblab-mount']);
+        $criteria = $question->get_rubric();
+        if ($criteria) {
+            $output .= $this->render_from_template('qtype_weblab/rubric', \qtype_weblab\local\rubric::context($criteria));
+        }
         $this->page->requires->js_call_amd('qtype_weblab/attempt', 'init', [[
             'containerId' => $containerid,
             'inputIds' => $inputs,
@@ -101,6 +105,32 @@ class qtype_weblab_renderer extends qtype_renderer {
             $question->grades_browser_checks()
         );
         return $context ? $this->render_from_template('qtype_weblab/feedback', $context) : '';
+    }
+
+    /**
+     * The rubric of the question as tick boxes next to the mark field of the teacher: ticking fills in the mark.
+     *
+     * @param question_attempt $qa
+     * @param question_display_options $options
+     * @return string
+     */
+    public function manual_comment(question_attempt $qa, question_display_options $options): string {
+        $criteria = $qa->get_question()->get_rubric();
+        if (!$criteria || $options->manualcomment != \question_display_options::EDITABLE) {
+            return '';
+        }
+        $id = 'qtype-weblab-rubric-' . $qa->get_outer_question_div_unique_id();
+        $context = \qtype_weblab\local\rubric::context($criteria) + [
+            'id' => $id,
+            'maxmark' => format_float($qa->get_max_mark(), -1),
+            'maxmarkvalue' => $qa->get_max_mark(),
+        ];
+        $this->page->requires->js_call_amd('qtype_weblab/rubric', 'init', [[
+            'containerId' => $id,
+            'markName' => $qa->get_behaviour_field_name('mark'),
+            'maxMark' => (float) $qa->get_max_mark(),
+        ]]);
+        return $this->render_from_template('qtype_weblab/rubric_grader', $context);
     }
 
     /**
