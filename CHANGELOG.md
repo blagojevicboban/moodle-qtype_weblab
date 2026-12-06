@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (2026120600), 2026-12-06
 
 - Sites of several files: when `files` is a map of paths the response is the whole site. Checks take `file`; new
-  server checks `link_resolves` and `same_element_on_pages`. Needs the filter_weblab version with sites.
+  server checks `link_resolves` and `same_element_on_pages`. Requires filter_weblab 0.6.0.
 
 ## 0.4.0 (2026120500), 2026-12-05
 

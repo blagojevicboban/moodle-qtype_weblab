@@ -3,8 +3,13 @@
 Web programming questions: the student writes HTML, CSS and JavaScript and sees the page live in the secure WebLab
 preview (from `filter_weblab`), with a console and a Desktop / Tablet / Mobile width switch.
 
-**Status: 0.4.0 alpha.** A question with checks is graded automatically; a question without checks is graded by the
+**Status: 0.5.0 alpha.** A question with checks is graded automatically; a question without checks is graded by the
 teacher, like an essay. The review lists every check with its result.
+
+## What's New in v0.5.0
+
+- Questions about a **site of several files**; checks name their file.
+- Server checks **`link_resolves`** and **`same_element_on_pages`**.
 
 ## What's New in v0.4.0
 
@@ -85,7 +90,7 @@ the weighted share of passed checks.
 
 ## Requirements
 
-Moodle 4.5 to 5.3, PHP 8.2 or later, `filter_weblab` 0.5.0 or later.
+Moodle 4.5 to 5.3, PHP 8.2 or later, `filter_weblab` 0.6.0 or later.
 
 ## License
 
