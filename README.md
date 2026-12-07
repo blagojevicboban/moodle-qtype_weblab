@@ -3,7 +3,7 @@
 Web programming questions: the student writes HTML, CSS and JavaScript and sees the page live in the secure WebLab
 preview (from `filter_weblab`), with a console and a Desktop / Tablet / Mobile width switch.
 
-**Status: 0.6.0 alpha.** A question with checks is graded automatically; a question without checks is graded by the
+**Status: 0.9.0 alpha.** A question with checks is graded automatically; a question without checks is graded by the
 teacher, like an essay. The review lists every check with its result.
 
 ## What's New in v0.6.0
@@ -74,6 +74,9 @@ tablet 768, mobile 375 px) and compared on the server:
 | `js_interaction` | `actions` (`click` or `input` with `selector`, `value`), `check` (`selector`, `count` or `min`) |
 | `api_state` | `resource`, `count` or `min`/`max`, `has`, `lacks` (objects), `actions` (optional) | after the actions the resource of the fake API has the items |
 | `api_requests` | `method` (optional), `path` (with `:id`), `status`, `min` or `count`, `actions` (optional) | the page made these requests |
+| `cookie_set` | `name`, `value` (optional), `absent` (true: no such cookie), `actions` (optional) | the page set this cookie |
+| `storage_item` | `area` (`local` or `session`), `key`, `value` (optional), `absent`, `actions` (optional) | the page stored this item |
+| `form_request` | `method` (`GET` or `POST`, optional), `action` (optional), `fields` (object), `actions` (click the submit button) | the page submitted a form like this |
 | `canvas_calls` | `method` (a method of the 2D context, for example `arc`), `count` or `min` (default 1) |
 | `canvas_pixel` | `selector` (the canvas), `x`, `y` in canvas pixels, `expected` (`#rrggbb`, `rgb(r, g, b)` or `transparent`), `tolerance` per channel (default 16) |
 

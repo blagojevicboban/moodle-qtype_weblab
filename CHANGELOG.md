@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0 (2026120708), 2026-12-07
+
+- New browser checks for what a page does with cookies, storage and forms: `cookie_set` (a cookie with this name and optional
+  value, or none with `absent`), `storage_item` (an item of localStorage or sessionStorage, with an optional value, or none
+  with `absent`) and `form_request` (a form was submitted with this method, action and fields; the actions of the check
+  click the submit button). Each runs in a hidden page of its own, the server compares what the page reported. The builder
+  has the fields, the editing form checks them and the review describes them.
+- Requires filter_weblab 0.14.1.
+
 ## 0.8.0 (2026120707), 2026-12-07
 
 - New browser checks for exercises with a fake REST API: `api_state` (the resource has so many items, or has or lacks

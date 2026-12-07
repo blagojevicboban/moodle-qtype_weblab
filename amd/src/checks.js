@@ -68,6 +68,15 @@ export const FIELDS = {
     httpmethod: {kind: 'select', key: 'method', options: ['', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE']},
     path: {kind: 'text', required: true},
     status: {kind: 'number'},
+    cookiename: {kind: 'text', key: 'name', required: true},
+    cookievalue: {kind: 'text', key: 'value'},
+    absent: {kind: 'checkbox'},
+    area: {kind: 'select', options: ['local', 'session']},
+    storagekey: {kind: 'text', key: 'key', required: true},
+    storagevalue: {kind: 'text', key: 'value'},
+    formmethod: {kind: 'select', key: 'method', options: ['', 'GET', 'POST']},
+    formaction: {kind: 'text', key: 'action'},
+    formfields: {kind: 'json', key: 'fields'},
 };
 
 /**
@@ -92,6 +101,9 @@ export const TYPES = [
     {type: 'canvas_pixel', source: 'browser', fields: ['file', 'selector', 'x', 'y', 'colour', 'tolerance']},
     {type: 'api_state', source: 'browser', fields: ['file', 'optactions', 'resource', 'items', 'min', 'max', 'has', 'lacks']},
     {type: 'api_requests', source: 'browser', fields: ['file', 'optactions', 'httpmethod', 'path', 'status', 'calls', 'min']},
+    {type: 'cookie_set', source: 'browser', fields: ['file', 'optactions', 'cookiename', 'cookievalue', 'absent']},
+    {type: 'storage_item', source: 'browser', fields: ['file', 'optactions', 'area', 'storagekey', 'storagevalue', 'absent']},
+    {type: 'form_request', source: 'browser', fields: ['file', 'actions', 'formmethod', 'formaction', 'formfields']},
 ];
 
 /** Fields every check has. */
@@ -100,7 +112,8 @@ export const COMMON = ['weight', 'message'];
 /** Keys of the check that the builder writes (the rest of a check is kept as it is). */
 const OWNED = ['type', 'selector', 'expected', 'min', 'max', 'match', 'ignorecase', 'attribute', 'rule', 'atrule',
     'property', 'value', 'expectedTracks', 'name', 'args', 'actions', 'check', 'viewport', 'method', 'count', 'x', 'y',
-    'tolerance', 'allow', 'file', 'pages', 'compare', 'resource', 'has', 'lacks', 'path', 'status', 'weight', 'message'];
+    'tolerance', 'allow', 'file', 'pages', 'compare', 'resource', 'has', 'lacks', 'path', 'status', 'key', 'action', 'fields',
+    'area', 'absent', 'weight', 'message'];
 
 /**
  * The type entry of a check type.
@@ -282,7 +295,8 @@ export const toValues = (check) => {
 const readNumber = (text) => (text.trim() !== '' && Number.isFinite(Number(text)) ? Number(text) : undefined);
 
 /** Text fields whose value is trimmed. */
-const TRIMMED = ['selector', 'linkselector', 'file', 'attribute', 'name', 'method', 'colour', 'resource', 'path'];
+const TRIMMED = ['selector', 'linkselector', 'file', 'attribute', 'name', 'method', 'colour', 'resource', 'path', 'cookiename',
+    'storagekey', 'formaction'];
 
 /**
  * The actions of a field: an optional field without actions leaves the key out.
@@ -297,7 +311,7 @@ const readActions = (name, text) => {
 };
 
 /** Select values that are the default of their key and are left out. */
-const DEFAULTS = {match: 'equals', viewport: 'desktop', compare: 'markup'};
+const DEFAULTS = {match: 'equals', viewport: 'desktop', compare: 'markup', area: 'local'};
 
 /**
  * The value of one field in the check, undefined when the field is left out.

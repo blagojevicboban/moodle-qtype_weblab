@@ -142,3 +142,17 @@ test('the API checks survive the builder; actions are optional', () => {
         assert.equal(typeInfo(check.type).source, 'browser');
     });
 });
+
+test('the cookie, storage and form checks survive the builder', () => {
+    const checks = [
+        {type: 'cookie_set', name: 'theme', value: 'dark', actions: [{type: 'click', selector: '#b'}]},
+        {type: 'cookie_set', name: 'theme', absent: true},
+        {type: 'storage_item', area: 'session', key: 'name', value: 'Ana'},
+        {type: 'storage_item', key: 'n'},
+        {type: 'form_request', method: 'POST', action: '/send', fields: {email: 'a@b.rs'}, actions: [{type: 'click', selector: '#go'}]},
+    ];
+    checks.forEach((check) => {
+        assert.deepEqual(roundTrip(check), check);
+        assert.equal(typeInfo(check.type).source, 'browser');
+    });
+});

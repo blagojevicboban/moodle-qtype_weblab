@@ -36,7 +36,7 @@ class qtype_weblab_test_helper extends question_test_helper {
      * @return string[]
      */
     public function get_test_questions(): array {
-        return ['grid', 'checked', 'site', 'api'];
+        return ['grid', 'checked', 'site', 'api', 'page'];
     }
 
     /**
@@ -110,6 +110,32 @@ class qtype_weblab_test_helper extends question_test_helper {
     }
 
     /**
+     * Configuration of the page template: checks of a cookie, a storage item and a form that was submitted.
+     *
+     * @return string
+     */
+    public static function page_config(): string {
+        $click = [['type' => 'click', 'selector' => '#save']];
+        return json_encode([
+            'schema' => 'weblab-v1',
+            'files' => ['html' => '<button id="save">Save</button><form id="f" method="post" action="/send">' .
+                '<input name="email" value="ana@school.rs"><button id="go" type="submit">Send</button></form>', 'css' => '',
+                'js' => "// Save the theme as a cookie and the name in localStorage when Save is clicked.
+"],
+            'tabs' => ['html' => 'readonly', 'css' => 'hidden', 'js' => 'editable'],
+            'viewport' => 'desktop',
+            'libs' => [],
+            'gradebrowser' => true,
+            'assertions' => [
+                ['type' => 'cookie_set', 'name' => 'theme', 'value' => 'dark', 'actions' => $click],
+                ['type' => 'storage_item', 'key' => 'name', 'value' => 'Ana', 'actions' => $click],
+                ['type' => 'form_request', 'method' => 'POST', 'fields' => ['email' => 'ana@school.rs'],
+                    'actions' => [['type' => 'click', 'selector' => '#go']]],
+            ],
+        ]);
+    }
+
+    /**
      * Configuration of the site template: two pages, two server checks.
      *
      * @return string
@@ -150,6 +176,30 @@ class qtype_weblab_test_helper extends question_test_helper {
         $form = $this->get_weblab_question_form_data_grid();
         $form->name = 'WebLab api';
         $form->config = self::api_config();
+        return $form;
+    }
+
+    /**
+     * Makes the page question.
+     *
+     * @return qtype_weblab_question
+     */
+    public function make_weblab_question_page(): qtype_weblab_question {
+        $q = $this->make_weblab_question_grid();
+        $q->name = 'WebLab page';
+        $q->config = self::page_config();
+        return $q;
+    }
+
+    /**
+     * Form data of the page question.
+     *
+     * @return stdClass
+     */
+    public function get_weblab_question_form_data_page(): stdClass {
+        $form = $this->get_weblab_question_form_data_grid();
+        $form->name = 'WebLab page';
+        $form->config = self::page_config();
         return $form;
     }
 

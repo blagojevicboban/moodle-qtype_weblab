@@ -47,7 +47,10 @@ class verifier {
 
     /** @var string[] Checks measured in the browser. */
     public const BROWSER_TYPES = ['css_computed', 'css_computed_count', 'js_interaction', 'js_function', 'canvas_calls',
-        'canvas_pixel', 'api_state', 'api_requests'];
+        'canvas_pixel', 'api_state', 'api_requests', 'cookie_set', 'storage_item', 'form_request'];
+
+    /** @var string[] Where storage_item looks. */
+    public const STORAGE_AREAS = ['local', 'session'];
 
     /** @var string[] The HTTP methods of api_requests. */
     public const API_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
@@ -106,7 +109,7 @@ class verifier {
             return 'error_check_weight';
         }
         $noselector = ['a11y_check', 'css_rule_exists', 'html_valid', 'link_resolves', 'js_function', 'js_interaction',
-            'canvas_calls', 'api_state', 'api_requests'];
+            'canvas_calls', 'api_state', 'api_requests', 'cookie_set', 'storage_item', 'form_request'];
         $needsselector = !in_array($type, $noselector, true);
         if ($needsselector && !self::valid_selector($assertion['selector'] ?? null)) {
             return 'error_check_selector';
@@ -193,6 +196,14 @@ class verifier {
             case 'api_state':
             case 'api_requests':
                 $problem = self::api_error($assertion);
+                if ($problem !== null) {
+                    return $problem;
+                }
+                break;
+            case 'cookie_set':
+            case 'storage_item':
+            case 'form_request':
+                $problem = self::page_data_error($assertion);
                 if ($problem !== null) {
                     return $problem;
                 }
@@ -345,6 +356,9 @@ class verifier {
                     $probe['actions'] = self::probe_actions($a['actions'] ?? []);
                     break;
                 case 'api_requests':
+                case 'cookie_set':
+                case 'storage_item':
+                case 'form_request':
                     $probe['actions'] = self::probe_actions($a['actions'] ?? []);
                     break;
             }
@@ -861,6 +875,13 @@ class verifier {
                 $passed = self::compare_state($a, $value);
                 $shown = is_array($value) ? count($value) . ' ' . $a['resource'] : '';
                 return [$passed, $shown];
+            case 'cookie_set':
+                return [self::compare_cookie($a, $value), ''];
+            case 'storage_item':
+                return [self::compare_storage($a, $value), ''];
+            case 'form_request':
+                $n = self::count_forms($a, $value);
+                return [$n > 0, (string) $n];
             case 'api_requests':
                 $n = self::count_requests($a, $value);
                 $min = $a['min'] ?? (isset($a['count']) ? 0 : 1);
@@ -955,6 +976,125 @@ class verifier {
             }
         }
         return null;
+    }
+
+    /**
+     * The problem of a cookie_set, storage_item or form_request check, or null.
+     *
+     * @param array $a the check
+     * @return string|null
+     */
+    private static function page_data_error(array $a): ?string {
+        if (isset($a['actions']) && !self::valid_actions($a['actions'])) {
+            return 'error_check_actions';
+        }
+        if (isset($a['value']) && !is_string($a['value'])) {
+            return 'error_check_expected';
+        }
+        switch ($a['type']) {
+            case 'cookie_set':
+                if (!is_string($a['name'] ?? null) || !preg_match('/^[^=;\s,]{1,100}$/', $a['name'])) {
+                    return 'error_check_cookie';
+                }
+                break;
+            case 'storage_item':
+                if (!in_array($a['area'] ?? 'local', self::STORAGE_AREAS, true)) {
+                    return 'error_check_area';
+                }
+                if (!is_string($a['key'] ?? null) || $a['key'] === '' || \core_text::strlen($a['key']) > 100) {
+                    return 'error_check_key';
+                }
+                break;
+            default:
+                if (empty($a['actions'])) {
+                    return 'error_check_actions';
+                }
+                if (isset($a['method']) && !in_array($a['method'], ['GET', 'POST'], true)) {
+                    return 'error_check_formmethod';
+                }
+                if (isset($a['action']) && !is_string($a['action'])) {
+                    return 'error_check_expected';
+                }
+                $bad = isset($a['fields']) && (!is_array($a['fields']) || !$a['fields'] || array_is_list($a['fields']) ||
+                    array_filter($a['fields'], fn($v) => !is_scalar($v)));
+                if ($bad) {
+                    return 'error_check_fields';
+                }
+        }
+        return null;
+    }
+
+    /**
+     * Whether the cookies the page set satisfy a cookie_set check.
+     *
+     * @param array $a the check
+     * @param mixed $cookies what the browser reported: a list of name and value
+     * @return bool
+     */
+    private static function compare_cookie(array $a, $cookies): bool {
+        if (!is_array($cookies)) {
+            return false;
+        }
+        $found = array_filter($cookies, fn($c) => is_array($c) && ($c['name'] ?? null) === $a['name'] &&
+            (!isset($a['value']) || self::field_text($c['value'] ?? '') === $a['value']));
+        return !empty($a['absent']) ? !$found : (bool) $found;
+    }
+
+    /**
+     * Whether the storage of the page satisfies a storage_item check.
+     *
+     * @param array $a the check
+     * @param mixed $data what the browser reported: local and session, each a map of key to value
+     * @return bool
+     */
+    private static function compare_storage(array $a, $data): bool {
+        $area = $data[$a['area'] ?? 'local'] ?? null;
+        if (!is_array($data) || !is_array($area)) {
+            return false;
+        }
+        $has = array_key_exists($a['key'], $area) && (!isset($a['value']) || self::field_text($area[$a['key']]) === $a['value']);
+        return !empty($a['absent']) ? !$has : $has;
+    }
+
+    /**
+     * How many forms the page tried to send match a form_request check.
+     *
+     * @param array $a the check
+     * @param mixed $requests what the browser reported: a list of method, action and fields (pairs of name and value)
+     * @return int
+     */
+    private static function count_forms(array $a, $requests): int {
+        if (!is_array($requests)) {
+            return 0;
+        }
+        $n = 0;
+        foreach ($requests as $request) {
+            if (!is_array($request)) {
+                continue;
+            }
+            $method = strtoupper((string) ($request['method'] ?? 'get'));
+            if (isset($a['method']) && $method !== $a['method']) {
+                continue;
+            }
+            if (isset($a['action']) && (string) ($request['action'] ?? '') !== $a['action']) {
+                continue;
+            }
+            $sent = [];
+            foreach ((array) ($request['fields'] ?? []) as $pair) {
+                if (is_array($pair) && count($pair) === 2) {
+                    $sent[(string) $pair[0]][] = (string) $pair[1];
+                }
+            }
+            $ok = true;
+            foreach ((array) ($a['fields'] ?? []) as $name => $value) {
+                if (!in_array(self::field_text($value), $sent[(string) $name] ?? [], true)) {
+                    $ok = false;
+                    break;
+                }
+            }
+            $n += $ok ? 1 : 0;
+        }
+        return $n;
     }
 
     /**

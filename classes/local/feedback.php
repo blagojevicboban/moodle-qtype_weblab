@@ -96,6 +96,16 @@ class feedback {
     }
 
     /**
+     * A value of a field as text.
+     *
+     * @param mixed $value
+     * @return string
+     */
+    private static function scalar_text($value): string {
+        return is_bool($value) ? ($value ? 'true' : 'false') : (string) $value;
+    }
+
+    /**
      * The conditions of an api_state check as one line.
      *
      * @param array $a the check
@@ -205,6 +215,18 @@ class feedback {
                 }
                 return get_string('check_api_requests', 'qtype_weblab', ['method' => $a['method'] ?? '*',
                     'path' => $a['path'], 'status' => isset($a['status']) ? ' ' . $a['status'] : '', 'count' => $count]);
+            case 'cookie_set':
+                return get_string(!empty($a['absent']) ? 'check_cookie_absent' : 'check_cookie_set', 'qtype_weblab',
+                    ['name' => $a['name'], 'value' => isset($a['value']) ? ' = ' . $a['value'] : '']);
+            case 'storage_item':
+                return get_string(!empty($a['absent']) ? 'check_storage_absent' : 'check_storage_item', 'qtype_weblab',
+                    ['area' => $a['area'] ?? 'local', 'key' => $a['key'],
+                        'value' => isset($a['value']) ? ' = ' . $a['value'] : '']);
+            case 'form_request':
+                $fields = implode(', ', array_map(fn($k, $v) => $k . '=' . self::scalar_text($v), array_keys($a['fields'] ?? []),
+                    array_values($a['fields'] ?? [])));
+                return get_string('check_form_request', 'qtype_weblab', ['method' => $a['method'] ?? '*',
+                    'action' => $a['action'] ?? '*', 'fields' => $fields === '' ? '-' : $fields]);
             default:
                 return get_string('check_' . $a['type'], 'qtype_weblab', $data);
         }

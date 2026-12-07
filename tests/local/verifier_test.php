@@ -353,6 +353,51 @@ nav  >  a:hover, .card { color: var(--accent) !important; }
     }
 
     /**
+     * The checks of cookies, storage and forms: the browser reports what the page did, the server compares.
+     */
+    public function test_page_data_checks(): void {
+        $cookie = ['type' => 'cookie_set', 'name' => 'theme', 'value' => 'dark', 'actions' => [['type' => 'click', 'selector' => '#b']]];
+        $probes = verifier::probes([$cookie]);
+        $this->assertSame('cookie_set', $probes[0]['type']);
+        $this->assertStringNotContainsString('dark', json_encode($probes));
+        $this->assertTrue(verifier::compare($cookie, ['value' => [['name' => 'theme', 'value' => 'dark']]])[0]);
+        $this->assertFalse(verifier::compare($cookie, ['value' => [['name' => 'theme', 'value' => 'light']]])[0]);
+        $this->assertFalse(verifier::compare($cookie, ['value' => []])[0]);
+        $gone = ['type' => 'cookie_set', 'name' => 'theme', 'absent' => true];
+        $this->assertTrue(verifier::compare($gone, ['value' => []])[0]);
+        $this->assertFalse(verifier::compare($gone, ['value' => [['name' => 'theme', 'value' => 'x']]])[0]);
+
+        $item = ['type' => 'storage_item', 'area' => 'session', 'key' => 'name', 'value' => 'Ana'];
+        $data = ['local' => ['name' => 'Ana'], 'session' => ['name' => 'Ana', 'n' => '3']];
+        $this->assertTrue(verifier::compare($item, ['value' => $data])[0]);
+        $this->assertFalse(verifier::compare($item, ['value' => ['local' => ['name' => 'Ana'], 'session' => []]])[0]);
+        $this->assertTrue(verifier::compare(['type' => 'storage_item', 'key' => 'name'], ['value' => $data])[0]);
+        $this->assertTrue(verifier::compare(['type' => 'storage_item', 'key' => 'x', 'absent' => true], ['value' => $data])[0]);
+        $this->assertFalse(verifier::compare($item, ['value' => 'x'])[0]);
+
+        $form = ['type' => 'form_request', 'method' => 'POST', 'fields' => ['email' => 'a@b.rs', 'agree' => true],
+            'actions' => [['type' => 'click', 'selector' => '#go']]];
+        $sent = [['method' => 'post', 'action' => '/x', 'fields' => [['email', 'a@b.rs'], ['agree', 'true'], ['n', '1']]]];
+        $this->assertTrue(verifier::compare($form, ['value' => $sent])[0]);
+        $this->assertFalse(verifier::compare($form, ['value' => [['method' => 'get', 'fields' => $sent[0]['fields']]]])[0]);
+        $this->assertFalse(verifier::compare($form, ['value' => [['method' => 'post', 'fields' => [['email', 'x']]]]])[0]);
+        $this->assertFalse(verifier::compare($form, ['value' => []])[0]);
+        $this->assertSame([null, ''], verifier::compare($form, null));
+
+        $this->assertNull(verifier::definition_error($cookie));
+        $this->assertNull(verifier::definition_error($form));
+        $this->assertNull(verifier::definition_error($item));
+        $this->assertSame('error_check_cookie', verifier::definition_error(['type' => 'cookie_set', 'name' => 'a b']));
+        $this->assertSame('error_check_area', verifier::definition_error(['type' => 'storage_item', 'key' => 'a', 'area' => 'x']));
+        $this->assertSame('error_check_key', verifier::definition_error(['type' => 'storage_item', 'area' => 'local']));
+        $this->assertSame('error_check_actions', verifier::definition_error(['type' => 'form_request']));
+        $this->assertSame('error_check_formmethod', verifier::definition_error(['type' => 'form_request', 'method' => 'PUT',
+            'actions' => [['type' => 'click', 'selector' => 'b']]]));
+        $this->assertSame('error_check_fields', verifier::definition_error(['type' => 'form_request', 'fields' => ['a', 'b'],
+            'actions' => [['type' => 'click', 'selector' => 'b']]]));
+    }
+
+    /**
      * A whole document and UTF-8 text are read correctly.
      */
     public function test_full_document(): void {
