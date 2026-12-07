@@ -52,6 +52,7 @@ class qtype_weblab_edit_form extends question_edit_form {
         $PAGE->requires->js_call_amd('qtype_weblab/edit', 'init', [[
             'contextid' => $this->context->id,
             'allowedLibs' => \filter_weblab\text_filter::allowed_libs(),
+            'allowedHosts' => \filter_weblab\text_filter::allowed_hosts(),
         ]]);
         $mform->addElement(
             'textarea',
@@ -109,6 +110,36 @@ class qtype_weblab_edit_form extends question_edit_form {
         return null;
     }
 
+    /** @var string A path of a media file. */
+    private const MEDIA_PATH = '~^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*/)*[A-Za-z0-9_][A-Za-z0-9_.-]*'
+        . '\.(png|jpe?g|gif|webp|mp3|ogg|wav|mp4|webm)$~Di';
+
+    /**
+     * Whether the media files of a configuration are within the limits of the widget (12 files, 200 KB each as a
+     * data URI of base64, 700 KB together).
+     *
+     * @param mixed $media path => ['data' => data URI, 'source' => text]
+     * @return bool
+     */
+    private static function media_valid($media): bool {
+        if (!is_array($media) || count($media) > 12) {
+            return false;
+        }
+        $total = 0;
+        foreach ($media as $path => $entry) {
+            $data = is_array($entry) ? ($entry['data'] ?? null) : null;
+            if (
+                !preg_match(self::MEDIA_PATH, (string) $path)
+                || !is_string($data) || !preg_match('~^data:[a-z]+/[a-z0-9.+-]+;base64,[A-Za-z0-9+/]*={0,2}$~D', $data)
+                || strlen($data) > 280000
+            ) {
+                return false;
+            }
+            $total += strlen($data);
+        }
+        return $total <= 950000;
+    }
+
     /**
      * Validate the configuration.
      *
@@ -125,6 +156,9 @@ class qtype_weblab_edit_form extends question_edit_form {
             $problem = site::is_site($config['files'] ?? null) ? self::site_error($config) : self::files_error($config);
             if ($problem !== null) {
                 $errors['config'] = $problem;
+            }
+            if (!isset($errors['config']) && isset($config['media']) && !self::media_valid($config['media'])) {
+                $errors['config'] = get_string('error_media', 'qtype_weblab');
             }
             $rubricerror = \qtype_weblab\local\rubric::error($config['rubric'] ?? null);
             if (!isset($errors['config']) && $rubricerror !== null) {

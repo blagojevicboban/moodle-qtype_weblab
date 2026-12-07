@@ -131,6 +131,7 @@ const watchForm = (form, question) => {
  * @param {Object} params.probes what to measure for the browser checks, by check index
  * @param {boolean} params.readOnly review mode
  * @param {string[]} params.allowedLibs library packs the site allows
+ * @param {string[]} params.allowedHosts hosts the preview may load images, media and frames from
  */
 export const init = (params) => {
     const container = document.getElementById(params.containerId);
@@ -150,6 +151,7 @@ export const init = (params) => {
         readOnly: params.readOnly,
         startFiles: start,
         allowedLibs: params.allowedLibs,
+        allowedHosts: params.allowedHosts,
         onChange: (changed) => {
             if (site) {
                 inputs[SITE_INPUT].value = JSON.stringify(changed);

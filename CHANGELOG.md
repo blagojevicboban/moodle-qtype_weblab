@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 (2026120705), 2026-12-07
+
+- The configuration may have media (images, audio, video as data URIs with a source); the editing form checks the
+  limits (12 files, 700 KB together). The attempt and the solution viewer pass the allowed hosts of filter_weblab.
+- Requires filter_weblab 0.11.0.
+
 ## 0.6.0 (2026120701), 2026-12-07
 
 - Rubric for grading by hand: the editing form has a list of criteria with points (at most 12). The student sees the

@@ -95,6 +95,7 @@ $string['error_check_weight'] = 'the weight must be a number of 0 or more.';
 $string['error_config'] = 'This is not a weblab-v1 configuration.';
 $string['error_file'] = 'The file {$a} is not text or is larger than 256 KB.';
 $string['error_linkmode'] = 'linkmode must be auto or manual.';
+$string['error_media'] = 'The media files are not valid: at most 12 images, audio or video files (png, jpg, gif, webp, mp3, ogg, wav, mp4, webm), 200 KB each and 700 KB together.';
 $string['error_rubric'] = 'The rubric must be a list of at most 12 criteria.';
 $string['error_rubric_points'] = 'The points of a criterion must be a number above 0 and at most 100.';
 $string['error_rubric_text'] = 'Every criterion needs a text of at most 200 characters.';

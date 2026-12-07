@@ -95,6 +95,7 @@ $string['error_check_weight'] = 'težina mora biti broj 0 ili veći.';
 $string['error_config'] = 'Ovo nije weblab-v1 podešavanje.';
 $string['error_file'] = 'Fajl {$a} nije tekst ili je veći od 256 KB.';
 $string['error_linkmode'] = 'linkmode mora biti auto ili manual.';
+$string['error_media'] = 'Medijski fajlovi nisu ispravni: najviše 12 slika, zvučnih ili video fajlova (png, jpg, gif, webp, mp3, ogg, wav, mp4, webm), 200 KB svaki i 700 KB zajedno.';
 $string['error_rubric'] = 'Rubrika mora biti lista od najviše 12 kriterijuma.';
 $string['error_rubric_points'] = 'Bodovi kriterijuma moraju biti broj veći od 0 i najviše 100.';
 $string['error_rubric_text'] = 'Svaki kriterijum mora imati tekst od najviše 200 znakova.';

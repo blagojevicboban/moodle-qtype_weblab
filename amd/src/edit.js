@@ -387,6 +387,7 @@ class Builder {
         const region = this.root.querySelector('[data-region="solution"]');
         this.viewer = await mount(region, client, {
             allowedLibs: this.params.allowedLibs,
+            allowedHosts: this.params.allowedHosts,
             startFiles: config.files || {},
             onChange: (files) => {
                 this.files = files;

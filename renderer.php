@@ -71,6 +71,7 @@ class qtype_weblab_renderer extends qtype_renderer {
             'probes' => (object) $question->get_probes(),
             'readOnly' => !empty($options->readonly),
             'allowedLibs' => \filter_weblab\text_filter::allowed_libs(),
+            'allowedHosts' => \filter_weblab\text_filter::allowed_hosts(),
         ]]);
         if ($qa->get_state() == question_state::$invalid) {
             $output .= html_writer::div(
