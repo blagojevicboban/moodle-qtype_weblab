@@ -72,6 +72,8 @@ tablet 768, mobile 375 px) and compared on the server:
 | `css_computed_count` | `selector`, `property` (for example `grid-template-columns`), `expectedTracks`, `viewport` |
 | `js_function` | `name`, `args`, `expected` |
 | `js_interaction` | `actions` (`click` or `input` with `selector`, `value`), `check` (`selector`, `count` or `min`) |
+| `api_state` | `resource`, `count` or `min`/`max`, `has`, `lacks` (objects), `actions` (optional) | after the actions the resource of the fake API has the items |
+| `api_requests` | `method` (optional), `path` (with `:id`), `status`, `min` or `count`, `actions` (optional) | the page made these requests |
 | `canvas_calls` | `method` (a method of the 2D context, for example `arc`), `count` or `min` (default 1) |
 | `canvas_pixel` | `selector` (the canvas), `x`, `y` in canvas pixels, `expected` (`#rrggbb`, `rgb(r, g, b)` or `transparent`), `tolerance` per channel (default 16) |
 

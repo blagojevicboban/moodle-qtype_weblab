@@ -130,3 +130,15 @@ test('the checks of a site survive the builder; only a site has the field file',
     assert.ok(!fieldsOf(typeInfo('dom_exists'), false).includes('file'));
     assert.deepEqual(TYPES.filter((t) => t.site).map((t) => t.type), ['link_resolves', 'same_element_on_pages']);
 });
+
+test('the API checks survive the builder; actions are optional', () => {
+    const checks = [
+        {type: 'api_state', resource: 'todos', count: 1, lacks: {id: 1}, actions: [{type: 'click', selector: '#del'}]},
+        {type: 'api_state', resource: 'todos', min: 1, has: {id: 2}},
+        {type: 'api_requests', method: 'DELETE', path: '/api/todos/:id', status: 204, min: 1},
+    ];
+    checks.forEach((check) => {
+        assert.deepEqual(roundTrip(check), check);
+        assert.equal(typeInfo(check.type).source, 'browser');
+    });
+});

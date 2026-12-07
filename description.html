@@ -10,9 +10,9 @@
   <p><strong>Live demo:</strong> try the plugins on <a href="https://demo.codelabedu.com" target="_blank" rel="noreferrer noopener">demo.codelabedu.com</a>. Log in as a guest, or use the demo accounts <strong>teacher</strong> and <strong>student</strong> (to take the quizzes), password <strong>Demo-2026</strong>. Everything is reset every night.</p>
 
   <hr>
-  <p><strong>What's new in 0.6.0</strong></p>
+  <p><strong>What's new in 0.8.0</strong></p>
   <ul>
-    <li><strong>Rubric for grading by hand:</strong> add criteria with points to a question; the student sees them, the teacher ticks them while grading and the mark is filled in in proportion to the points.</li>
+    <li><strong>Checks for the fake REST API:</strong> two new browser checks, <code>api_state</code> and <code>api_requests</code>, grade exercises that use fetch: after the student's script runs, the data of a resource and the requests the page made are compared on the server.</li>
   </ul>
 
   <hr>
@@ -20,7 +20,7 @@
   <ul>
     <li><strong>Live sandboxed editor in quizzes:</strong> students write HTML, CSS and JavaScript in the WebLab CodeMirror editor with a live preview, console, Desktop / Tablet / Mobile width switch and layout/accessibility tools.</li>
     <li><strong>Server-verified checks:</strong> PHP evaluates DOM structure (<code>dom_exists</code>, <code>dom_count</code>, <code>dom_text</code>, <code>dom_attr</code>), six accessibility rules (<code>a11y_check</code>) CSS rules (<code>css_rule_exists</code>), valid HTML (<code>html_valid</code>), links within a site (<code>link_resolves</code>) and repeated elements (<code>same_element_on_pages</code>) independently on the server.</li>
-    <li><strong>Browser-measured checks:</strong> measures computed CSS styles and grid tracks at Desktop, Tablet or Mobile widths (<code>css_computed</code>, <code>css_computed_count</code>), JavaScript function outputs (<code>js_function</code>) DOM state after clicks or input (<code>js_interaction</code>) and canvas drawings (<code>canvas_calls</code>, <code>canvas_pixel</code>), then compares results on the server.</li>
+    <li><strong>Browser-measured checks:</strong> measures computed CSS styles and grid tracks at Desktop, Tablet or Mobile widths (<code>css_computed</code>, <code>css_computed_count</code>), JavaScript function outputs (<code>js_function</code>) DOM state after clicks or input (<code>js_interaction</code>) and canvas drawings (<code>canvas_calls</code>, <code>canvas_pixel</code>) and the fake REST API (<code>api_state</code>, <code>api_requests</code>), then compares results on the server.</li>
     <li><strong>Exam security:</strong> expected values, teacher messages and reference solutions never reach the student page; browser checks are informational unless explicitly enabled for grading.</li>
     <li><strong>Automatic or manual grading:</strong> questions with checks are graded automatically with per-check weights and detailed feedback in review; questions without checks are graded manually like an essay.</li>
     <li><strong>Moodle standards:</strong> supports backup and restore, Moodle XML import and export, PHPUnit tests and the Moodle Privacy API.</li>

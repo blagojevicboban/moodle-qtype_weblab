@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 (2026120707), 2026-12-07
+
+- New browser checks for exercises with a fake REST API: `api_state` (the resource has so many items, or has or lacks
+  an item, after the actions of the check) and `api_requests` (the page made a request with this method, path with
+  `:id` and status, so many times). Both run in a hidden page of their own, wait until every request is answered and
+  are compared on the server. The builder has the fields, the editing form checks them and the review describes them.
+- The attempt passes the `api` of the question to the hidden pages.
+- Requires filter_weblab 0.12.1.
+
 ## 0.7.0 (2026120705), 2026-12-07
 
 - The configuration may have media (images, audio, video as data URIs with a source); the editing form checks the

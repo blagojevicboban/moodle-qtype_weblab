@@ -96,6 +96,31 @@ class feedback {
     }
 
     /**
+     * The conditions of an api_state check as one line.
+     *
+     * @param array $a the check
+     * @return string
+     */
+    private static function describe_state(array $a): string {
+        $parts = [];
+        if (isset($a['count'])) {
+            $parts[] = get_string('state_count', 'qtype_weblab', $a['count']);
+        }
+        if (isset($a['min'])) {
+            $parts[] = get_string('state_min', 'qtype_weblab', $a['min']);
+        }
+        if (isset($a['max'])) {
+            $parts[] = get_string('state_max', 'qtype_weblab', $a['max']);
+        }
+        foreach (['has', 'lacks'] as $key) {
+            if (isset($a[$key])) {
+                $parts[] = get_string('state_' . $key, 'qtype_weblab', json_encode($a[$key]));
+            }
+        }
+        return implode('; ', $parts);
+    }
+
+    /**
      * The sentence of a check without the name of its file.
      *
      * @param array $a the check
@@ -169,6 +194,17 @@ class feedback {
                 $count = isset($check['count']) ? (string) $check['count'] :
                     get_string('range_min', 'qtype_weblab', $check['min'] ?? 1);
                 return get_string('check_js_interaction', 'qtype_weblab', ['selector' => $check['selector'], 'count' => $count]);
+            case 'api_state':
+                return get_string('check_api_state', 'qtype_weblab', ['resource' => $a['resource'],
+                    'rules' => self::describe_state($a)]);
+            case 'api_requests':
+                if (isset($a['count'])) {
+                    $count = (string) $a['count'];
+                } else {
+                    $count = get_string('range_min', 'qtype_weblab', $a['min'] ?? 1);
+                }
+                return get_string('check_api_requests', 'qtype_weblab', ['method' => $a['method'] ?? '*',
+                    'path' => $a['path'], 'status' => isset($a['status']) ? ' ' . $a['status'] : '', 'count' => $count]);
             default:
                 return get_string('check_' . $a['type'], 'qtype_weblab', $data);
         }

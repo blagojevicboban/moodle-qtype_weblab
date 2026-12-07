@@ -58,7 +58,7 @@ const readFiles = (inputs) => {
 /**
  * Measure the browser checks of one question when its files changed since the last measurement.
  *
- * @param {Object} question {inputs, probes, libs, linkmode, measuredFor}
+ * @param {Object} question {inputs, probes, libs, linkmode, api, measuredFor}
  * @returns {Promise<void>}
  */
 const measure = async(question) => {
@@ -73,7 +73,8 @@ const measure = async(question) => {
     } catch (e) {
         libs = {};
     }
-    const results = await runProbes(files, question.probes, Object.assign({}, libs, {linkmode: question.linkmode}));
+    const extra = {linkmode: question.linkmode, api: question.api};
+    const results = await runProbes(files, question.probes, Object.assign({}, libs, extra));
     question.inputs.observations.value = JSON.stringify(results);
     question.measuredFor = key;
 };
@@ -175,6 +176,7 @@ export const init = (params) => {
         probes,
         libs: selectPacks(config.libs, params.allowedLibs).allowed,
         linkmode: config.linkmode,
+        api: config.api,
         measuredFor: null,
         currentKey: () => JSON.stringify(readFiles(inputs)),
     };

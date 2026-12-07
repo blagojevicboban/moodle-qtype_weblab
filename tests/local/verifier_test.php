@@ -297,6 +297,62 @@ nav  >  a:hover, .card { color: var(--accent) !important; }
     }
 
     /**
+     * The checks of the fake REST API: probes carry no expected value, the server compares state and requests.
+     */
+    public function test_api_checks(): void {
+        $assertions = [
+            ['type' => 'api_state', 'resource' => 'todos', 'count' => 2, 'has' => ['title' => 'Buy', 'done' => false],
+                'lacks' => ['id' => 3], 'actions' => [['type' => 'click', 'selector' => '#add']]],
+            ['type' => 'api_requests', 'method' => 'DELETE', 'path' => '/api/todos/:id', 'status' => 204],
+            ['type' => 'api_requests', 'path' => '/api/todos', 'count' => 1],
+        ];
+        $probes = verifier::probes($assertions);
+        $this->assertSame([0, 1, 2], array_keys($probes));
+        $this->assertSame('todos', $probes[0]['resource']);
+        $this->assertSame([], $probes[1]['actions']);
+        $this->assertStringNotContainsString('Buy', json_encode($probes));
+        $this->assertStringNotContainsString('204', json_encode($probes));
+
+        $items = [['id' => 1, 'title' => 'Buy', 'done' => false], ['id' => 2, 'title' => 'Sell', 'done' => true]];
+        $this->assertTrue(verifier::compare($assertions[0], ['value' => $items])[0]);
+        $this->assertFalse(verifier::compare($assertions[0], ['value' => array_slice($items, 0, 1)])[0]);
+        $this->assertFalse(verifier::compare($assertions[0], ['value' => array_merge($items, [['id' => 3]])])[0]);
+        $this->assertSame([false, ''], verifier::compare($assertions[0], ['value' => 'x']));
+        $this->assertSame([null, ''], verifier::compare($assertions[0], null));
+        $this->assertSame([false, 'no resource todos'], verifier::compare($assertions[0], ['value' => null,
+            'error' => 'no resource todos']));
+        $minimum = ['type' => 'api_state', 'resource' => 'todos', 'min' => 3];
+        $this->assertFalse(verifier::compare($minimum, ['value' => $items])[0]);
+
+        $log = [
+            ['method' => 'GET', 'path' => '/api/todos', 'status' => 200],
+            ['method' => 'DELETE', 'path' => '/api/todos/2', 'status' => 204],
+            ['method' => 'DELETE', 'path' => '/api/todos/9', 'status' => 404],
+            ['method' => 'GET', 'path' => '/api/todos/2/x', 'status' => 404],
+        ];
+        $this->assertSame([true, '1'], verifier::compare($assertions[1], ['value' => $log]));
+        $this->assertSame([true, '1'], verifier::compare($assertions[2], ['value' => $log]));
+        $this->assertFalse(verifier::compare($assertions[1], ['value' => array_slice($log, 0, 1)])[0]);
+        $any = ['type' => 'api_requests', 'path' => '/api/todos/:id', 'min' => 2];
+        $this->assertTrue(verifier::compare($any, ['value' => $log])[0]);
+
+        $this->assertNull(verifier::definition_error($assertions[0]));
+        $this->assertNull(verifier::definition_error($assertions[1]));
+        $this->assertSame('error_check_path', verifier::definition_error(['type' => 'api_requests', 'path' => 'todos']));
+        $this->assertSame('error_check_httpmethod', verifier::definition_error(['type' => 'api_requests',
+            'path' => '/api/a', 'method' => 'FETCH']));
+        $this->assertSame('error_check_status', verifier::definition_error(['type' => 'api_requests', 'path' => '/api/a',
+            'status' => 7]));
+        $this->assertSame('error_check_resource', verifier::definition_error(['type' => 'api_state', 'resource' => 'a b',
+            'count' => 1]));
+        $this->assertSame('error_check_expected', verifier::definition_error(['type' => 'api_state', 'resource' => 'todos']));
+        $this->assertSame('error_check_item', verifier::definition_error(['type' => 'api_state', 'resource' => 'todos',
+            'has' => ['a', 'b']]));
+        $this->assertSame('error_check_actions', verifier::definition_error(['type' => 'api_requests', 'path' => '/api/a',
+            'actions' => [['type' => 'hover', 'selector' => 'a']]]));
+    }
+
+    /**
      * A whole document and UTF-8 text are read correctly.
      */
     public function test_full_document(): void {

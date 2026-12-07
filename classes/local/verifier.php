@@ -47,7 +47,10 @@ class verifier {
 
     /** @var string[] Checks measured in the browser. */
     public const BROWSER_TYPES = ['css_computed', 'css_computed_count', 'js_interaction', 'js_function', 'canvas_calls',
-        'canvas_pixel'];
+        'canvas_pixel', 'api_state', 'api_requests'];
+
+    /** @var string[] The HTTP methods of api_requests. */
+    public const API_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
     /** @var int Default difference allowed per colour channel in canvas_pixel. */
     public const PIXEL_TOLERANCE = 16;
@@ -103,7 +106,7 @@ class verifier {
             return 'error_check_weight';
         }
         $noselector = ['a11y_check', 'css_rule_exists', 'html_valid', 'link_resolves', 'js_function', 'js_interaction',
-            'canvas_calls'];
+            'canvas_calls', 'api_state', 'api_requests'];
         $needsselector = !in_array($type, $noselector, true);
         if ($needsselector && !self::valid_selector($assertion['selector'] ?? null)) {
             return 'error_check_selector';
@@ -183,13 +186,15 @@ class verifier {
                 ) {
                     return 'error_check_actions';
                 }
-                foreach ($assertion['actions'] as $action) {
-                    if (
-                        !in_array($action['type'] ?? null, ['click', 'input'], true) ||
-                            !self::valid_selector($action['selector'] ?? null)
-                    ) {
-                        return 'error_check_actions';
-                    }
+                if (!self::valid_actions($assertion['actions'])) {
+                    return 'error_check_actions';
+                }
+                break;
+            case 'api_state':
+            case 'api_requests':
+                $problem = self::api_error($assertion);
+                if ($problem !== null) {
+                    return $problem;
                 }
                 break;
         }
@@ -334,6 +339,13 @@ class verifier {
                         'value' => (string) ($x['value'] ?? ''),
                     ], array_values($a['actions']));
                     $probe['selector'] = $a['check']['selector'];
+                    break;
+                case 'api_state':
+                    $probe['resource'] = $a['resource'];
+                    $probe['actions'] = self::probe_actions($a['actions'] ?? []);
+                    break;
+                case 'api_requests':
+                    $probe['actions'] = self::probe_actions($a['actions'] ?? []);
                     break;
             }
             $probes[$index] = $probe;
@@ -845,6 +857,15 @@ class verifier {
             case 'js_function':
                 $passed = self::same_json($value, $a['expected']);
                 break;
+            case 'api_state':
+                $passed = self::compare_state($a, $value);
+                $shown = is_array($value) ? count($value) . ' ' . $a['resource'] : '';
+                return [$passed, $shown];
+            case 'api_requests':
+                $n = self::count_requests($a, $value);
+                $min = $a['min'] ?? (isset($a['count']) ? 0 : 1);
+                $passed = $n >= (int) $min && (!isset($a['count']) || $n === (int) $a['count']);
+                return [$passed, (string) $n];
             case 'js_interaction':
                 $check = $a['check'];
                 $n = is_numeric($value) ? (int) $value : -1;
@@ -856,6 +877,168 @@ class verifier {
         }
         $shown = is_scalar($value) ? (string) $value : json_encode($value);
         return [$passed, \core_text::substr((string) $shown, 0, 200)];
+    }
+
+    /**
+     * Whether a list of actions is valid: each is a click or an input on a selector.
+     *
+     * @param mixed $actions
+     * @return bool
+     */
+    private static function valid_actions($actions): bool {
+        if (!is_array($actions)) {
+            return false;
+        }
+        foreach ($actions as $action) {
+            if (
+                !is_array($action) || !in_array($action['type'] ?? null, ['click', 'input'], true) ||
+                    !self::valid_selector($action['selector'] ?? null)
+            ) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * The actions of a check as the browser gets them.
+     *
+     * @param array $actions
+     * @return array
+     */
+    private static function probe_actions(array $actions): array {
+        return array_map(fn($x) => [
+            'type' => $x['type'],
+            'selector' => $x['selector'],
+            'value' => (string) ($x['value'] ?? ''),
+        ], array_values($actions));
+    }
+
+    /**
+     * The problem of an api_state or api_requests check, or null.
+     *
+     * @param array $a the check
+     * @return string|null
+     */
+    private static function api_error(array $a): ?string {
+        if (isset($a['actions']) && !self::valid_actions($a['actions'])) {
+            return 'error_check_actions';
+        }
+        foreach (['count', 'min', 'max'] as $key) {
+            if (isset($a[$key]) && (!is_numeric($a[$key]) || $a[$key] < 0)) {
+                return 'error_check_expected';
+            }
+        }
+        if ($a['type'] === 'api_requests') {
+            if (!is_string($a['path'] ?? null) || !preg_match('~^/api/[A-Za-z0-9_/:.-]*$~', $a['path'])) {
+                return 'error_check_path';
+            }
+            if (isset($a['method']) && !in_array($a['method'], self::API_METHODS, true)) {
+                return 'error_check_httpmethod';
+            }
+            if (isset($a['status']) && (!is_numeric($a['status']) || $a['status'] < 100 || $a['status'] > 599)) {
+                return 'error_check_status';
+            }
+            return null;
+        }
+        if (!is_string($a['resource'] ?? null) || !preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,39}$/', $a['resource'])) {
+            return 'error_check_resource';
+        }
+        if (!isset($a['count']) && !isset($a['min']) && !isset($a['max']) && !isset($a['has']) && !isset($a['lacks'])) {
+            return 'error_check_expected';
+        }
+        foreach (['has', 'lacks'] as $key) {
+            $bad = isset($a[$key]) && (!is_array($a[$key]) || !$a[$key] || array_is_list($a[$key]) ||
+                array_filter($a[$key], fn($v) => !is_scalar($v) && $v !== null));
+            if ($bad) {
+                return 'error_check_item';
+            }
+        }
+        return null;
+    }
+
+    /**
+     * A scalar as text for comparing the field of an item with the expected value (true and "true" are the same).
+     *
+     * @param mixed $value
+     * @return string
+     */
+    private static function field_text($value): string {
+        if (is_bool($value)) {
+            return $value ? 'true' : 'false';
+        }
+        return is_scalar($value) ? (string) $value : (string) json_encode($value);
+    }
+
+    /**
+     * Whether an item of a resource has every field of $fields.
+     *
+     * @param mixed $item
+     * @param array $fields field => value
+     * @return bool
+     */
+    private static function item_matches($item, array $fields): bool {
+        if (!is_array($item)) {
+            return false;
+        }
+        foreach ($fields as $field => $value) {
+            if (!array_key_exists($field, $item) || self::field_text($item[$field]) !== self::field_text($value)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Compare the items of a resource after the actions with an api_state check.
+     *
+     * @param array $a the check
+     * @param mixed $items what the browser reported
+     * @return bool
+     */
+    private static function compare_state(array $a, $items): bool {
+        if (!is_array($items) || !array_is_list($items)) {
+            return false;
+        }
+        $n = count($items);
+        $passed = (!isset($a['count']) || $n === (int) $a['count']) && (!isset($a['min']) || $n >= (int) $a['min']) &&
+            (!isset($a['max']) || $n <= (int) $a['max']);
+        if ($passed && isset($a['has'])) {
+            $passed = (bool) array_filter($items, fn($item) => self::item_matches($item, $a['has']));
+        }
+        if ($passed && isset($a['lacks'])) {
+            $passed = !array_filter($items, fn($item) => self::item_matches($item, $a['lacks']));
+        }
+        return $passed;
+    }
+
+    /**
+     * How many of the requests the page made match an api_requests check (method, path with :name for one segment, status).
+     *
+     * @param array $a the check
+     * @param mixed $log what the browser reported: a list of [method, path, status]
+     * @return int
+     */
+    private static function count_requests(array $a, $log): int {
+        if (!is_array($log)) {
+            return 0;
+        }
+        $pattern = '';
+        foreach (preg_split('~(:[A-Za-z_]+)~', $a['path'], -1, PREG_SPLIT_DELIM_CAPTURE) as $i => $part) {
+            $pattern .= $i % 2 ? '[^/?#]+' : preg_quote($part, '~');
+        }
+        $pattern = '~^' . $pattern . '(?:[?#].*)?$~';
+        $n = 0;
+        foreach ($log as $entry) {
+            if (
+                is_array($entry) && is_string($entry['path'] ?? null) && preg_match($pattern, $entry['path']) &&
+                    (!isset($a['method']) || ($entry['method'] ?? '') === $a['method']) &&
+                    (!isset($a['status']) || (int) ($entry['status'] ?? 0) === (int) $a['status'])
+            ) {
+                $n++;
+            }
+        }
+        return $n;
     }
 
     /**

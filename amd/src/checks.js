@@ -60,6 +60,14 @@ export const FIELDS = {
     linkselector: {kind: 'text', key: 'selector'},
     pages: {kind: 'list'},
     compare: {kind: 'select', options: ['markup', 'text']},
+    optactions: {kind: 'actions', key: 'actions'},
+    resource: {kind: 'text', required: true},
+    items: {kind: 'number', key: 'count'},
+    has: {kind: 'json'},
+    lacks: {kind: 'json'},
+    httpmethod: {kind: 'select', key: 'method', options: ['', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE']},
+    path: {kind: 'text', required: true},
+    status: {kind: 'number'},
 };
 
 /**
@@ -82,6 +90,8 @@ export const TYPES = [
     {type: 'js_interaction', source: 'browser', fields: ['file', 'actions', 'checkselector', 'checkcount', 'viewport']},
     {type: 'canvas_calls', source: 'browser', fields: ['file', 'method', 'calls', 'min']},
     {type: 'canvas_pixel', source: 'browser', fields: ['file', 'selector', 'x', 'y', 'colour', 'tolerance']},
+    {type: 'api_state', source: 'browser', fields: ['file', 'optactions', 'resource', 'items', 'min', 'max', 'has', 'lacks']},
+    {type: 'api_requests', source: 'browser', fields: ['file', 'optactions', 'httpmethod', 'path', 'status', 'calls', 'min']},
 ];
 
 /** Fields every check has. */
@@ -90,7 +100,7 @@ export const COMMON = ['weight', 'message'];
 /** Keys of the check that the builder writes (the rest of a check is kept as it is). */
 const OWNED = ['type', 'selector', 'expected', 'min', 'max', 'match', 'ignorecase', 'attribute', 'rule', 'atrule',
     'property', 'value', 'expectedTracks', 'name', 'args', 'actions', 'check', 'viewport', 'method', 'count', 'x', 'y',
-    'tolerance', 'allow', 'file', 'pages', 'compare', 'weight', 'message'];
+    'tolerance', 'allow', 'file', 'pages', 'compare', 'resource', 'has', 'lacks', 'path', 'status', 'weight', 'message'];
 
 /**
  * The type entry of a check type.
@@ -271,6 +281,21 @@ export const toValues = (check) => {
  */
 const readNumber = (text) => (text.trim() !== '' && Number.isFinite(Number(text)) ? Number(text) : undefined);
 
+/** Text fields whose value is trimmed. */
+const TRIMMED = ['selector', 'linkselector', 'file', 'attribute', 'name', 'method', 'colour', 'resource', 'path'];
+
+/**
+ * The actions of a field: an optional field without actions leaves the key out.
+ *
+ * @param {string} name field name
+ * @param {string} text
+ * @returns {Array|undefined}
+ */
+const readActions = (name, text) => {
+    const actions = parseActions(text);
+    return name === 'optactions' && !actions.length ? undefined : actions;
+};
+
 /** Select values that are the default of their key and are left out. */
 const DEFAULTS = {match: 'equals', viewport: 'desktop', compare: 'markup'};
 
@@ -298,7 +323,7 @@ const readField = (type, name, raw, text) => {
         case 'json':
             return text.trim() !== '' ? parseJson(text.trim()) : undefined;
         case 'actions':
-            return parseActions(text);
+            return readActions(name, text);
         case 'list':
             return parseList(text);
         case 'select':
@@ -308,7 +333,7 @@ const readField = (type, name, raw, text) => {
             if (text === '' && !field.required && !(key === 'expected' && ['dom_text', 'css_computed'].includes(type))) {
                 return undefined;
             }
-            return ['selector', 'linkselector', 'file', 'attribute', 'name', 'method', 'colour'].includes(name) ?
+            return TRIMMED.includes(name) ?
                 text.trim() : text;
     }
 };

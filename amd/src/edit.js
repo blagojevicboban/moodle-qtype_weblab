@@ -51,7 +51,7 @@ const loadLabels = async() => {
     A11Y.forEach((name) => keys.push(['a11y_' + name, 'qtype_weblab']));
     FIELDS.viewport.options.forEach((name) => keys.push(['viewport_' + name, 'filter_weblab']));
     FIELDS.compare.options.forEach((name) => keys.push(['compare_' + name, 'qtype_weblab']));
-    ['builder_checknumber', 'builder_up', 'builder_down', 'builder_remove', 'builder_running', 'builder_mark',
+    ['method_any', 'builder_checknumber', 'builder_up', 'builder_down', 'builder_remove', 'builder_running', 'builder_mark',
         'builder_nomark'].forEach((key) => keys.push([key, 'qtype_weblab']));
     const values = await getStrings(keys.map(([key, component]) => ({key, component})));
     const labels = {};
@@ -70,6 +70,9 @@ const loadLabels = async() => {
  * @returns {string}
  */
 const optionLabel = (labels, field, value) => {
+    if (field === 'httpmethod') {
+        return value === '' ? labels.method_any : value;
+    }
     if (field === 'match' || field === 'compare') {
         return labels[`${field}_${value}`];
     }

@@ -36,7 +36,7 @@ class qtype_weblab_test_helper extends question_test_helper {
      * @return string[]
      */
     public function get_test_questions(): array {
-        return ['grid', 'checked', 'site'];
+        return ['grid', 'checked', 'site', 'api'];
     }
 
     /**
@@ -84,6 +84,32 @@ class qtype_weblab_test_helper extends question_test_helper {
     }
 
     /**
+     * Configuration of the api template: a to-do list on a fake REST API; the student writes the script that deletes.
+     *
+     * @return string
+     */
+    public static function api_config(): string {
+        return json_encode([
+            'schema' => 'weblab-v1',
+            'files' => ['html' => '<ul id="list"></ul><button id="del">Delete the first task</button>', 'css' => '',
+                'js' => "// Delete task 1 with fetch when the button is clicked.
+"],
+            'tabs' => ['html' => 'readonly', 'css' => 'hidden', 'js' => 'editable'],
+            'viewport' => 'desktop',
+            'libs' => [],
+            'gradebrowser' => true,
+            'api' => ['delay' => 200, 'data' => ['todos' => [['id' => 1, 'title' => 'Read'], ['id' => 2, 'title' => 'Write']]]],
+            'assertions' => [
+                ['type' => 'dom_exists', 'selector' => '#del'],
+                ['type' => 'api_requests', 'method' => 'DELETE', 'path' => '/api/todos/:id', 'status' => 204,
+                    'actions' => [['type' => 'click', 'selector' => '#del']]],
+                ['type' => 'api_state', 'resource' => 'todos', 'count' => 1, 'lacks' => ['id' => 1],
+                    'actions' => [['type' => 'click', 'selector' => '#del']]],
+            ],
+        ]);
+    }
+
+    /**
      * Configuration of the site template: two pages, two server checks.
      *
      * @return string
@@ -101,6 +127,30 @@ class qtype_weblab_test_helper extends question_test_helper {
                 ['type' => 'dom_exists', 'selector' => 'nav', 'file' => 'about.html'],
             ],
         ]);
+    }
+
+    /**
+     * Makes the api question.
+     *
+     * @return qtype_weblab_question
+     */
+    public function make_weblab_question_api(): qtype_weblab_question {
+        $q = $this->make_weblab_question_grid();
+        $q->name = 'WebLab api';
+        $q->config = self::api_config();
+        return $q;
+    }
+
+    /**
+     * Form data of the api question.
+     *
+     * @return stdClass
+     */
+    public function get_weblab_question_form_data_api(): stdClass {
+        $form = $this->get_weblab_question_form_data_grid();
+        $form->name = 'WebLab api';
+        $form->config = self::api_config();
+        return $form;
     }
 
     /**

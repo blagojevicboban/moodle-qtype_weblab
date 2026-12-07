@@ -141,6 +141,36 @@ class qtype_weblab_edit_form extends question_edit_form {
     }
 
     /**
+     * Whether the fake REST API of a configuration is within the limits of the widget (10 resources of at most 200 objects,
+     * 100 KB, at most 10 users).
+     *
+     * @param mixed $api {data: {name: [object]}, delay, auth: {users, rules}}
+     * @return bool
+     */
+    private static function api_valid($api): bool {
+        if (!is_array($api) || !is_array($api['data'] ?? null) || !$api['data'] || count($api['data']) > 10) {
+            return false;
+        }
+        foreach ($api['data'] as $name => $items) {
+            $badname = !preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,39}$/', (string) $name);
+            $baditems = !is_array($items) || !array_is_list($items) || count($items) > 200 ||
+                array_filter($items, fn($item) => !is_array($item) || array_is_list($item) && $item);
+            if ($badname || $baditems) {
+                return false;
+            }
+        }
+        $users = $api['auth']['users'] ?? [];
+        if (!is_array($users)) {
+            return false;
+        }
+        $badusers = array_filter($users, fn($u) => !is_array($u) || !is_string($u['username'] ?? null));
+        if (!is_array($users) || count($users) > 10 || $badusers) {
+            return false;
+        }
+        return strlen(json_encode($api['data'])) <= 100000;
+    }
+
+    /**
      * Validate the configuration.
      *
      * @param array $fromform
@@ -159,6 +189,9 @@ class qtype_weblab_edit_form extends question_edit_form {
             }
             if (!isset($errors['config']) && isset($config['media']) && !self::media_valid($config['media'])) {
                 $errors['config'] = get_string('error_media', 'qtype_weblab');
+            }
+            if (!isset($errors['config']) && isset($config['api']) && !self::api_valid($config['api'])) {
+                $errors['config'] = get_string('error_api', 'qtype_weblab');
             }
             $rubricerror = \qtype_weblab\local\rubric::error($config['rubric'] ?? null);
             if (!isset($errors['config']) && $rubricerror !== null) {
