@@ -356,7 +356,8 @@ nav  >  a:hover, .card { color: var(--accent) !important; }
      * The checks of cookies, storage and forms: the browser reports what the page did, the server compares.
      */
     public function test_page_data_checks(): void {
-        $cookie = ['type' => 'cookie_set', 'name' => 'theme', 'value' => 'dark', 'actions' => [['type' => 'click', 'selector' => '#b']]];
+        $cookie = ['type' => 'cookie_set', 'name' => 'theme', 'value' => 'dark',
+            'actions' => [['type' => 'click', 'selector' => '#b']]];
         $probes = verifier::probes([$cookie]);
         $this->assertSame('cookie_set', $probes[0]['type']);
         $this->assertStringNotContainsString('dark', json_encode($probes));
