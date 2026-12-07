@@ -25,11 +25,11 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'qtype_weblab';
-$plugin->version   = 2026120708;
+$plugin->version   = 2026120709;
 $plugin->requires  = 2024100700; // Moodle 4.5.
 $plugin->supported = [405, 503];
 $plugin->maturity  = MATURITY_ALPHA;
-$plugin->release   = '0.9.0';
+$plugin->release   = '0.10.0';
 $plugin->dependencies = ['filter_weblab' => 2026120710];
 $plugin->source    = 'https://github.com/blagojevicboban/moodle-qtype_weblab';
 $plugin->tracker   = 'https://github.com/blagojevicboban/moodle-qtype_weblab/issues';

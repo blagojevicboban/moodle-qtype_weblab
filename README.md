@@ -3,7 +3,7 @@
 Web programming questions: the student writes HTML, CSS and JavaScript and sees the page live in the secure WebLab
 preview (from `filter_weblab`), with a console and a Desktop / Tablet / Mobile width switch.
 
-**Status: 0.9.0 alpha.** A question with checks is graded automatically; a question without checks is graded by the
+**Status: 0.10.0 alpha.** A question with checks is graded automatically; a question without checks is graded by the
 teacher, like an essay. The review lists every check with its result.
 
 ## What's New in v0.6.0

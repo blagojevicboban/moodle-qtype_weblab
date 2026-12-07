@@ -393,11 +393,32 @@ class Builder {
             allowedLibs: this.params.allowedLibs,
             allowedHosts: this.params.allowedHosts,
             startFiles: config.files || {},
+            manageMedia: true,
+            manageApi: true,
             onChange: (files) => {
                 this.files = files;
                 this.config.solution = solutionOf(site, files);
+                this.keepExtras();
                 this.write();
             },
+        });
+    }
+
+    /**
+     * Copy the media files and the fake API the author edited in the solution viewer into the configuration.
+     */
+    keepExtras() {
+        if (!this.viewer) {
+            return;
+        }
+        const media = this.viewer.getMedia();
+        const api = this.viewer.getApi();
+        [['media', media], ['api', api]].forEach(([key, value]) => {
+            if (value && Object.keys(value).length) {
+                this.config[key] = value;
+            } else {
+                delete this.config[key];
+            }
         });
     }
 

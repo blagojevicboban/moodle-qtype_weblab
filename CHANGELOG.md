@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0 (2026120709), 2026-12-07
+
+- The solution viewer in the editing form now has the media and fake API panes: the author adds pictures, audio and
+  video and edits the REST API there, and both are written into the configuration. Removing the last item takes the
+  key out again.
+- Requires filter_weblab 0.14.1.
+
 ## 0.9.0 (2026120708), 2026-12-07
 
 - New browser checks for what a page does with cookies, storage and forms: `cookie_set` (a cookie with this name and optional
