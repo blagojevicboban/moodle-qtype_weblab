@@ -1,5 +1,7 @@
 # WebLab question type for Moodle (qtype_weblab)
 
+**Website:** [WebLab on CodeLab Edu](https://codelabedu.com/html-css-javascript-sandbox-moodle) · [playground](https://codelabedu.com/play-weblab) · [free question packs](https://codelabedu.com/packs)
+
 Web programming questions: the student writes HTML, CSS and JavaScript and sees the page live in the secure WebLab
 preview (from `filter_weblab`), with a console and a Desktop / Tablet / Mobile width switch.
 
