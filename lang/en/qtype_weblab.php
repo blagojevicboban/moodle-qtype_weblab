@@ -176,6 +176,7 @@ $string['found'] = 'Found: {$a}';
 $string['match_contains'] = 'Contains';
 $string['match_equals'] = 'Equals';
 $string['match_regex'] = 'Regular expression';
+$string['measuring'] = 'Checking your solution...';
 $string['method_any'] = 'any method';
 $string['nofile'] = 'no file {$a}';
 $string['noresponse'] = 'No code written.';

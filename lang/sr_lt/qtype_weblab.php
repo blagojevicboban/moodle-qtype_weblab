@@ -176,6 +176,7 @@ $string['found'] = 'Pronađeno: {$a}';
 $string['match_contains'] = 'Sadrži';
 $string['match_equals'] = 'Jednako';
 $string['match_regex'] = 'Regularni izraz';
+$string['measuring'] = 'Proveravam rešenje...';
 $string['method_any'] = 'bilo koja metoda';
 $string['nofile'] = 'nema fajla {$a}';
 $string['noresponse'] = 'Kod nije napisan.';

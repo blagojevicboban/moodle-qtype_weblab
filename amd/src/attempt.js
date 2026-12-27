@@ -23,6 +23,7 @@
  */
 
 import Notification from 'core/notification';
+import {getString} from 'core/str';
 import {mount} from 'filter_weblab/viewer';
 import {runProbes} from 'filter_weblab/engine/probe';
 import {selectPacks, loadPacks} from 'filter_weblab/packs';
@@ -80,6 +81,41 @@ const measure = async(question) => {
 };
 
 /**
+ * Show or hide a non-blocking status bar above a question while browser probes run.
+ *
+ * @param {HTMLElement} container
+ * @param {boolean} visible
+ * @param {string} text
+ */
+const setMeasuringStatus = (container, visible, text) => {
+    if (!container) {
+        return;
+    }
+    let banner = container.parentElement ? container.parentElement.querySelector('[data-region="weblab-measuring"]') : null;
+    if (!visible) {
+        if (banner) {
+            banner.remove();
+        }
+        return;
+    }
+    if (!banner) {
+        banner = document.createElement('div');
+        banner.className = 'alert alert-info py-1 px-2 mb-2 d-flex align-items-center';
+        banner.setAttribute('role', 'status');
+        banner.setAttribute('aria-live', 'polite');
+        banner.setAttribute('data-region', 'weblab-measuring');
+        const spinner = document.createElement('span');
+        spinner.className = 'spinner-border spinner-border-sm mr-2 me-2';
+        spinner.setAttribute('aria-hidden', 'true');
+        const label = document.createElement('span');
+        label.textContent = text;
+        banner.appendChild(spinner);
+        banner.appendChild(label);
+        container.insertAdjacentElement('beforebegin', banner);
+    }
+};
+
+/**
  * Hold the submission of a form until every question on it has measured its browser checks.
  *
  * @param {HTMLFormElement} form
@@ -93,6 +129,11 @@ const watchForm = (form, question) => {
     const questions = [question];
     pending.set(form, questions);
     let busy = false;
+    let measuringText = '';
+    getString('measuring', 'qtype_weblab').then((str) => {
+        measuringText = str;
+        return str;
+    }).catch(() => '');
     form.addEventListener('submit', (e) => {
         const stale = questions.filter((q) => q.measuredFor !== q.currentKey());
         if (!stale.length || busy) {
@@ -100,6 +141,7 @@ const watchForm = (form, question) => {
         }
         e.preventDefault();
         busy = true;
+        stale.forEach((q) => setMeasuringStatus(q.container, true, measuringText));
         const submitter = e.submitter || null;
         // Moodle disables a submit button once it is clicked, so a disabled button would no longer send its name:
         // the button that was pressed (Check, Submit and finish, Next page) goes with the form as a hidden field.
@@ -118,7 +160,11 @@ const watchForm = (form, question) => {
             busy = false;
             form.submit();
             return true;
-        }).catch(Notification.exception);
+        }).catch((err) => {
+            busy = false;
+            stale.forEach((q) => setMeasuringStatus(q.container, false, ''));
+            Notification.exception(err);
+        });
     });
 };
 
@@ -172,6 +218,7 @@ export const init = (params) => {
         return;
     }
     const question = {
+        container,
         inputs,
         probes,
         libs: selectPacks(config.libs, params.allowedLibs).allowed,

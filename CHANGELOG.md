@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.1 (2026122700), 2026-12-27
+
+- Added a live status banner with spinner while browser probes measure a quiz response on submit.
+- Raised maturity to beta and updated the Marketplace description to include WebLab web project submission.
+
 ## 0.10.0 (2026120709), 2026-12-07
 
 - The solution viewer in the editing form now has the media and fake API panes: the author adds pictures, audio and
