@@ -64,6 +64,14 @@ final class runner_test extends \advanced_testcase {
     ];
 
     /**
+     * The site is identified as in tiny_codelab, so that a runner with a secret for each site accepts the request.
+     */
+    public function test_site_id(): void {
+        global $CFG;
+        $this->assertSame(substr(sha1($CFG->wwwroot), 0, 12), runner::site_id());
+    }
+
+    /**
      * Only exercises the runner shows as the browser does are sent.
      */
     public function test_supports_exercise(): void {

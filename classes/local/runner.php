@@ -47,6 +47,16 @@ class runner {
     }
 
     /**
+     * The identifier of this site for the runner, the same as tiny_codelab uses (a runner may have a secret for each site).
+     *
+     * @return string first 12 characters of the SHA-1 of the site address
+     */
+    public static function site_id(): string {
+        global $CFG;
+        return substr(sha1($CFG->wwwroot), 0, 12);
+    }
+
+    /**
      * Sign a request body using the CodeLab Runner HMAC-SHA256 protocol.
      *
      * @param string $body JSON request body
@@ -171,7 +181,7 @@ class runner {
         $secret = trim((string) get_config('qtype_weblab', 'runnersecret'));
         $timeout = max(3, min(60, (int) (get_config('qtype_weblab', 'runnertimeout') ?: 15)));
         $nonce = bin2hex(random_bytes(16));
-        $headers = self::sign($body, $secret, $CFG->wwwroot, time(), $nonce);
+        $headers = self::sign($body, $secret, self::site_id(), time(), $nonce);
 
         $curl = new \curl();
         $curl->setHeader($headers);

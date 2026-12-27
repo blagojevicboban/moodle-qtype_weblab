@@ -32,7 +32,7 @@ towards the mark, that server then measures them again and its value is used.
 - Measured there: `css_computed`, `css_computed_count`, `js_function`, `js_interaction`, in exercises of three files
   without libraries, media or a fake API. Everything else keeps the value of the browser.
 - While the runner is not available, the value of the browser counts too; the same answer is tried again after 5 minutes.
-- Sent to the runner: the HTML, CSS and JavaScript of the answer and the address of the site, not who wrote it.
+- Sent to the runner: the HTML, CSS and JavaScript of the answer and a short identifier of the site, not who wrote it.
 - The script of the student runs in the page that is measured, so this makes cheating harder, not impossible.
 
 ## Check builder and solution test

@@ -10,8 +10,8 @@
   files without libraries, media or a fake API. Other checks, and all checks while the runner is not available, keep the
   value of the browser.
 - The measurements are cached, so a review or a regrade does not run the same answer again.
-- The Privacy API and the description say what is sent to the runner (the files of the answer and the address of the
-  site, without the name or id of the student).
+- The Privacy API and the description say what is sent to the runner (the files of the answer and a short
+  identifier of the site, the same as in tiny_codelab, without the name or id of the student).
 
 ## 0.10.1 (2026122700), 2026-12-27
 
