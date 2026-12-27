@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.11.0 (2026122701), 2026-12-27
+
+- Optional headless runner (Site administration, Plugins, Question types, WebLab): the administrator can set the address
+  and the secret of their own CodeLab Runner with Playwright. The browser checks that count towards the mark are then
+  measured again on that server, and its value replaces the one sent by the browser of the student. Nothing is sent
+  while the address is empty.
+- The runner measures `css_computed`, `css_computed_count`, `js_function` and `js_interaction` in exercises of three
+  files without libraries, media or a fake API. Other checks, and all checks while the runner is not available, keep the
+  value of the browser.
+- The measurements are cached, so a review or a regrade does not run the same answer again.
+- The Privacy API and the description say what is sent to the runner (the files of the answer and the address of the
+  site, without the name or id of the student).
+
 ## 0.10.1 (2026122700), 2026-12-27
 
 - Added a live status banner with spinner while browser probes measure a quiz response on submit.

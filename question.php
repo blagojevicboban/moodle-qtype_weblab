@@ -298,12 +298,8 @@ class qtype_weblab_question extends question_graded_automatically {
         $empty = $this->is_site() ? [site::HOME => ''] : ['html' => '', 'css' => '', 'js' => ''];
         $files = $this->get_response_files($response) ?? $empty;
         $observations = self::get_observations($response);
-        if ($this->grades_browser_checks() && runner::is_configured()) {
-            $probes = $this->get_probes();
-            $serverobs = runner::measure($files, $probes);
-            if ($serverobs !== null) {
-                $observations = $serverobs;
-            }
+        if ($this->grades_browser_checks() && $this->is_complete_response($response)) {
+            $observations = runner::verify($observations, $files, $this->get_probes(), $this->get_config());
         }
         $verifier = new verifier($files);
         return $verifier->run($this->get_assertions(), $observations, $this->grades_browser_checks());

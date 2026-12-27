@@ -24,20 +24,85 @@
 
 namespace qtype_weblab\privacy;
 
+use core_privacy\local\metadata\collection;
+use core_privacy\local\request\approved_contextlist;
+use core_privacy\local\request\approved_userlist;
+use core_privacy\local\request\contextlist;
+use core_privacy\local\request\userlist;
+
 /**
- * Privacy provider: qtype_weblab stores no personal data beyond the core question engine.
+ * Privacy provider: answers are kept by the question engine, which exports and deletes them. When the administrator sets
+ * a headless runner, the files of an answer are also sent there to be measured, without the name or id of the student.
  *
  * @package    qtype_weblab
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class provider implements \core_privacy\local\metadata\null_provider {
+class provider implements
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
     /**
-     * Reason string.
+     * Data sent outside Moodle.
      *
-     * @return string
+     * @param collection $collection
+     * @return collection
      */
-    public static function get_reason(): string {
-        return 'privacy:metadata';
+    public static function get_metadata(collection $collection): collection {
+        $collection->add_external_location_link('runner', [
+            'files' => 'privacy:metadata:runner:files',
+            'site' => 'privacy:metadata:runner:site',
+        ], 'privacy:metadata:runner');
+        return $collection;
+    }
+
+    /**
+     * The plugin has no tables with personal data.
+     *
+     * @param int $userid
+     * @return contextlist an empty list
+     */
+    public static function get_contexts_for_userid(int $userid): contextlist {
+        return new contextlist();
+    }
+
+    /**
+     * Nothing to add: the plugin has no tables with personal data.
+     *
+     * @param userlist $userlist
+     */
+    public static function get_users_in_context(userlist $userlist) {
+    }
+
+    /**
+     * Nothing to export: answers are exported by the question engine.
+     *
+     * @param approved_contextlist $contextlist
+     */
+    public static function export_user_data(approved_contextlist $contextlist) {
+    }
+
+    /**
+     * Nothing to delete.
+     *
+     * @param \context $context
+     */
+    public static function delete_data_for_all_users_in_context(\context $context) {
+    }
+
+    /**
+     * Nothing to delete.
+     *
+     * @param approved_contextlist $contextlist
+     */
+    public static function delete_data_for_user(approved_contextlist $contextlist) {
+    }
+
+    /**
+     * Nothing to delete.
+     *
+     * @param approved_userlist $userlist
+     */
+    public static function delete_data_for_users(approved_userlist $userlist) {
     }
 }

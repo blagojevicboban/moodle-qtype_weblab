@@ -55,4 +55,78 @@ final class runner_test extends \advanced_testcase {
         ), '+/', '-_'), '=');
         $this->assertContains('X-CodeLab-Signature: ' . $expected, $headers);
     }
+
+    /** @var array[] One probe of each kind: two the runner measures and one it does not. */
+    private const PROBES = [
+        0 => ['type' => 'css_computed', 'viewport' => 'desktop', 'selector' => 'p', 'property' => 'color'],
+        2 => ['type' => 'js_function', 'viewport' => 'desktop', 'name' => 'add', 'args' => [1, 2]],
+        3 => ['type' => 'cookie_set', 'viewport' => 'desktop', 'actions' => []],
+    ];
+
+    /**
+     * Only exercises the runner shows as the browser does are sent.
+     */
+    public function test_supports_exercise(): void {
+        $classic = ['html' => '', 'css' => '', 'js' => ''];
+        $this->assertTrue(runner::supports_exercise(['files' => $classic, 'libs' => []]));
+        $this->assertFalse(runner::supports_exercise(['files' => ['index.html' => '<p>1</p>']]));
+        $this->assertFalse(runner::supports_exercise(['files' => $classic, 'libs' => ['jquery']]));
+        $this->assertFalse(runner::supports_exercise(['files' => $classic, 'media' => ['a.png' => ['data' => 'x']]]));
+        $this->assertFalse(runner::supports_exercise(['files' => $classic, 'api' => ['data' => ['todos' => []]]]));
+    }
+
+    /**
+     * The keys of the checks stay, so the observations match them.
+     */
+    public function test_supported_probes(): void {
+        $this->assertSame([0, 2], array_keys(runner::supported_probes(self::PROBES)));
+    }
+
+    /**
+     * The runner's value replaces the browser's, a page that did not report fails, unsupported checks keep the browser's.
+     */
+    public function test_merge(): void {
+        $browser = [0 => ['value' => 'forged'], 2 => ['value' => 3], 3 => ['value' => []], 4 => ['value' => 'kept']];
+        $sent = runner::supported_probes(self::PROBES) + [4 => ['type' => 'css_computed']];
+        $merged = runner::merge($browser, $sent, [0 => ['value' => 'red'], 4 => ['value' => null, 'error' => 'unsupported']]);
+        $this->assertSame(['value' => 'red'], $merged[0]);
+        $this->assertSame('not measured', $merged[2]['error']);
+        $this->assertSame(['value' => []], $merged[3]);
+        $this->assertSame(['value' => 'kept'], $merged[4]);
+    }
+
+    /**
+     * Without a runner the observations stay as they are; with one, an answer is measured once and a failure falls back.
+     */
+    public function test_verify(): void {
+        $this->resetAfterTest();
+        $files = ['html' => '<p>1</p>', 'css' => '', 'js' => ''];
+        $config = ['files' => $files, 'libs' => []];
+        $browser = [0 => ['value' => 'forged'], 2 => ['value' => 9], 3 => ['value' => []]];
+        $this->assertSame($browser, runner::verify($browser, $files, self::PROBES, $config));
+
+        set_config('runnerurl', 'https://runner.example.com', 'qtype_weblab');
+        set_config('runnersecret', 'top-secret', 'qtype_weblab');
+        $answer = json_encode(['ok' => true, 'observations' => ['0' => ['value' => 'red'], '2' => ['value' => 3]]]);
+        \curl::mock_response($answer);
+        $verified = runner::verify($browser, $files, self::PROBES, $config);
+        $this->assertSame([['value' => 'red'], ['value' => 3], ['value' => []]], array_values($verified));
+        // The second time the measurement comes from the cache: the mocked answer is gone.
+        \curl::mock_response('{"ok": false}');
+        $this->assertSame($verified, runner::verify($browser, $files, self::PROBES, $config));
+        // Other files are a new request, which fails, so the browser counts.
+        $other = ['html' => '<p>2</p>'] + $files;
+        $this->assertSame($browser, runner::verify($browser, $other, self::PROBES, $config));
+    }
+
+    /**
+     * The privacy provider tells what is sent to the runner.
+     */
+    public function test_privacy(): void {
+        $collection = \qtype_weblab\privacy\provider::get_metadata(new \core_privacy\local\metadata\collection('qtype_weblab'));
+        $items = $collection->get_collection();
+        $this->assertCount(1, $items);
+        $this->assertSame('runner', $items[0]->get_name());
+        $this->assertSame(['files', 'site'], array_keys($items[0]->get_privacy_fields()));
+    }
 }

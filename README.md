@@ -5,7 +5,7 @@
 Web programming questions: the student writes HTML, CSS and JavaScript and sees the page live in the secure WebLab
 preview (from `filter_weblab`), with a console and a Desktop / Tablet / Mobile width switch.
 
-**Status: 0.10.0 alpha.** A question with checks is graded automatically; a question without checks is graded by the
+**Status: 0.11.0 beta.** A question with checks is graded automatically; a question without checks is graded by the
 teacher, like an essay. The review lists every check with its result.
 
 ## What's New in v0.6.0
@@ -21,6 +21,19 @@ teacher, like an essay. The review lists every check with its result.
 
 - Server check **Valid HTML** (`html_valid`).
 - Browser checks for **canvas** drawings (`canvas_calls`, `canvas_pixel`).
+
+## Optional headless runner
+
+Browser checks are measured in the browser of the student, so a student who knows how could send false values. For
+exams the administrator can set a [CodeLab Runner](https://github.com/blagojevicboban/codelab-runner) with Playwright
+and Chromium (Site administration, Plugins, Question types, WebLab: address, secret, timeout). When browser checks count
+towards the mark, that server then measures them again and its value is used.
+
+- Measured there: `css_computed`, `css_computed_count`, `js_function`, `js_interaction`, in exercises of three files
+  without libraries, media or a fake API. Everything else keeps the value of the browser.
+- While the runner is not available, the value of the browser counts too; the same answer is tried again after 5 minutes.
+- Sent to the runner: the HTML, CSS and JavaScript of the answer and the address of the site, not who wrote it.
+- The script of the student runs in the page that is measured, so this makes cheating harder, not impossible.
 
 ## Check builder and solution test
 

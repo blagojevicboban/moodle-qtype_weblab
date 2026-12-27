@@ -10,10 +10,9 @@
   <p><strong>Live demo:</strong> try the plugins on <a href="https://demo.codelabedu.com" target="_blank" rel="noreferrer noopener">demo.codelabedu.com</a>. Log in as a guest, or use the demo accounts <strong>teacher</strong> and <strong>student</strong> (to take the quizzes), password <strong>Demo-2026</strong>. Everything is reset every night.</p>
 
   <hr>
-  <p><strong>What's new in 0.10.1</strong></p>
+  <p><strong>What's new in 0.11.0</strong></p>
   <ul>
-    <li><strong>Measuring progress indicator on submit:</strong> students now see an accessible status banner while browser checks run before submitting a quiz response.</li>
-    <li><strong>Beta maturity:</strong> raised plugin maturity to beta and linked the full 4-plugin WebLab family.</li>
+    <li><strong>Optional server measurement:</strong> with your own CodeLab Runner, computed styles, grid tracks, functions and interactions that count towards the mark are measured again on your server instead of trusting the browser of the student.</li>
   </ul>
 
   <hr>
@@ -46,7 +45,7 @@
 
   <hr>
   <p><strong>Privacy</strong></p>
-  <p>The plugin stores no personal data beyond the quiz attempts managed by Moodle and sends nothing to external services; it implements the Moodle Privacy API.</p>
+  <p>The plugin stores no personal data beyond the quiz attempts managed by Moodle and by default sends nothing to external services. Only when the administrator sets the address of a headless runner, the HTML, CSS and JavaScript of an answer and the address of the site are sent to that server to be measured, without the name or id of the student. The runner is the free, open source <a href="https://github.com/blagojevicboban/codelab-runner" target="_blank" rel="noreferrer noopener">CodeLab Runner</a> on your own server; it is optional and needs no account. The plugin implements the Moodle Privacy API.</p>
 
   <hr>
   <p><strong>About</strong></p>

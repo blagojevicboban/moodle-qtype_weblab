@@ -19,14 +19,22 @@ namespace qtype_weblab\local;
 /**
  * Optional server-side headless browser client (CodeLab Runner POST /weblab/probe).
  *
- * When configured by the site administrator, dynamic browser checks are re-executed on the server in an offline,
- * CSP-locked headless Chromium instance instead of relying on client-submitted observations.
+ * When the site administrator sets a runner, the browser checks it supports are measured again on that server in an
+ * offline, CSP-locked headless Chromium, and that value counts instead of the one the student's browser sent. The files
+ * of the answer leave Moodle for it (see the privacy provider). Everything the runner does not support keeps the value
+ * of the browser: other types of checks, sites of several files, and exercises with libraries, media or a fake API.
  *
  * @package    qtype_weblab
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class runner {
+    /** @var string[] Checks the runner measures as the browser does. */
+    public const TYPES = ['css_computed', 'css_computed_count', 'js_function', 'js_interaction'];
+
+    /** @var int Seconds before the same answer is sent again after the runner failed. */
+    public const RETRY_AFTER = 300;
+
     /**
      * Whether a headless runner URL and secret are configured.
      *
@@ -62,28 +70,108 @@ class runner {
     }
 
     /**
-     * Execute browser probes on the configured headless runner.
+     * Whether the runner shows the exercise as the browser does: three files, without libraries, media or a fake API.
      *
-     * @param array $files student files ({html, css, js} or site map)
+     * @param array $config the configuration of the question
+     * @return bool
+     */
+    public static function supports_exercise(array $config): bool {
+        return !site::is_site($config['files'] ?? null) && empty($config['libs']) && empty($config['media']) &&
+            empty($config['api']);
+    }
+
+    /**
+     * The probes the runner can measure.
+     *
+     * @param array $probes probes by check index
+     * @return array the same keys, only the supported types
+     */
+    public static function supported_probes(array $probes): array {
+        return array_filter($probes, fn($probe) => in_array($probe['type'] ?? '', self::TYPES, true));
+    }
+
+    /**
+     * The observations that count: the runner's for what it measured, the browser's for everything else.
+     *
+     * @param array $observations what the browser of the student sent, by check index
+     * @param array $files student files (html, css, js)
+     * @param array $probes all probes of the question by check index
+     * @param array $config the configuration of the question
+     * @return array observations by check index
+     */
+    public static function verify(array $observations, array $files, array $probes, array $config): array {
+        if (!self::is_configured() || !self::supports_exercise($config)) {
+            return $observations;
+        }
+        $sent = self::supported_probes($probes);
+        $measured = $sent ? self::measure($files, $sent) : null;
+        return $measured === null ? $observations : self::merge($observations, $sent, $measured);
+    }
+
+    /**
+     * Put the measurements of the runner over those of the browser.
+     *
+     * @param array $observations of the browser, by check index
+     * @param array $sent the probes the runner got
+     * @param array $measured the answer of the runner, by check index
+     * @return array
+     */
+    public static function merge(array $observations, array $sent, array $measured): array {
+        foreach (array_keys($sent) as $index) {
+            $value = $measured[$index] ?? null;
+            if (!is_array($value) || !array_key_exists('value', $value)) {
+                // The page ran but did not report: the value of the browser must not take its place.
+                $value = ['value' => null, 'error' => 'not measured'];
+            }
+            if (($value['error'] ?? '') !== 'unsupported') {
+                $observations[$index] = $value;
+            }
+        }
+        return $observations;
+    }
+
+    /**
+     * Measure probes on the runner, or read the earlier measurement of the same files from the cache.
+     *
+     * A review shows the checks on every page view, so without the cache each view would start a browser on the runner.
+     *
+     * @param array $files student files
      * @param array $probes probes by check index
      * @return array|null observations by check index, or null when unavailable/failed
      */
     public static function measure(array $files, array $probes): ?array {
-        global $CFG;
         if (empty($probes) || !self::is_configured()) {
             return null;
         }
+        $body = json_encode(['files' => (object) $files, 'probes' => (object) $probes]);
+        if (!is_string($body)) {
+            return null;
+        }
+        $cache = \cache::make('qtype_weblab', 'observations');
+        $key = sha1(trim((string) get_config('qtype_weblab', 'runnerurl')) . "\n" . $body);
+        $known = $cache->get($key);
+        if (is_array($known) && ($known['measured'] !== null || $known['time'] > time() - self::RETRY_AFTER)) {
+            return $known['measured'];
+        }
+        $measured = self::request($body);
+        $cache->set($key, ['time' => time(), 'measured' => $measured]);
+        return $measured;
+    }
+
+    /**
+     * Send one signed request to the runner.
+     *
+     * @param string $body JSON request body
+     * @return array|null observations by check index, or null when the runner is not available or refused the request
+     */
+    private static function request(string $body): ?array {
+        global $CFG;
         require_once($CFG->libdir . '/filelib.php');
         $base = rtrim(trim((string) get_config('qtype_weblab', 'runnerurl')), '/');
         $secret = trim((string) get_config('qtype_weblab', 'runnersecret'));
         $timeout = max(3, min(60, (int) (get_config('qtype_weblab', 'runnertimeout') ?: 15)));
-
-        $body = json_encode(['files' => $files, 'probes' => $probes]);
-        if (!is_string($body)) {
-            return null;
-        }
         $nonce = bin2hex(random_bytes(16));
-        $headers = self::sign($body, $secret, (string) ($CFG->wwwroot ?? ''), time(), $nonce);
+        $headers = self::sign($body, $secret, $CFG->wwwroot, time(), $nonce);
 
         $curl = new \curl();
         $curl->setHeader($headers);
