@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0 (2026122801), 2026-12-28
+
+- New setting "Use the connection key of CodeLab" (off by default): when this plugin has no runner address and secret of
+  its own, the browser checks are measured on the hosted runner whose key is set in tiny_codelab. The request carries
+  the site of the key, because a hosted runner does not know the identifier made from the address of the Moodle site.
+- The address and secret of your own runner still come first. A hosted runner without a headless browser refuses the
+  request, and then the value of the browser of the student counts, as before.
+
 ## 0.11.1 (2026122800), 2026-12-28
 
 - Fixed: the feedback of a failed check of an attribute or a text shows the value found (or that the attribute is missing), not the number of elements.

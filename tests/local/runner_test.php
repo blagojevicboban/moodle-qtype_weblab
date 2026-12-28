@@ -40,6 +40,44 @@ final class runner_test extends \advanced_testcase {
     }
 
     /**
+     * The connection key of CodeLab is used only when the administrator allows it, with the site of the key.
+     */
+    public function test_connection_key_of_codelab(): void {
+        $this->resetAfterTest();
+        $key = base64_encode(json_encode(['url' => 'wss://cloud.example.com/', 'site' => 'school-1', 'secret' => 'key-secret']));
+        set_config('cloudkey', $key, 'tiny_codelab');
+        $this->assertNull(runner::connection());
+
+        set_config('usecodelabkey', 1, 'qtype_weblab');
+        $this->assertSame(
+            ['url' => 'https://cloud.example.com', 'secret' => 'key-secret', 'site' => 'school-1'],
+            runner::connection()
+        );
+        $this->assertTrue(runner::is_configured());
+
+        // The runner of this plugin comes first.
+        set_config('runnerurl', 'https://runner.example.com/', 'qtype_weblab');
+        set_config('runnersecret', 'top-secret', 'qtype_weblab');
+        $this->assertSame(
+            ['url' => 'https://runner.example.com', 'secret' => 'top-secret', 'site' => runner::site_id()],
+            runner::connection()
+        );
+    }
+
+    /**
+     * Keys that cannot be used: empty, damaged, without a secret, or with an address that is not encrypted.
+     */
+    public function test_unusable_connection_keys(): void {
+        $encode = fn(array $data): string => base64_encode(json_encode($data));
+        $this->assertNull(runner::decode_key(''));
+        $this->assertNull(runner::decode_key('not a key'));
+        $this->assertNull(runner::decode_key($encode(['url' => 'wss://cloud.example.com'])));
+        $this->assertNull(runner::decode_key($encode(['url' => 'ws://cloud.example.com', 'secret' => 's'])));
+        $this->assertNull(runner::decode_key($encode(['url' => ['wss://a'], 'secret' => 's'])));
+        $this->assertSame(runner::site_id(), runner::decode_key($encode(['url' => 'wss://a.example', 'secret' => 's']))['site']);
+    }
+
+    /**
      * Request signing matches CodeLab Runner HMAC-SHA256 base64url headers.
      */
     public function test_sign(): void {

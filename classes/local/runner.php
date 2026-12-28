@@ -19,10 +19,11 @@ namespace qtype_weblab\local;
 /**
  * Optional server-side headless browser client (CodeLab Runner POST /weblab/probe).
  *
- * When the site administrator sets a runner, the browser checks it supports are measured again on that server in an
- * offline, CSP-locked headless Chromium, and that value counts instead of the one the student's browser sent. The files
- * of the answer leave Moodle for it (see the privacy provider). Everything the runner does not support keeps the value
- * of the browser: other types of checks, sites of several files, and exercises with libraries, media or a fake API.
+ * When the site administrator sets a runner or allows the connection key of CodeLab, the browser checks it supports are
+ * measured again on that server in an offline, CSP-locked headless Chromium, and that value counts instead of the one
+ * the student's browser sent. The files of the answer leave Moodle for it (see the privacy provider). Everything the
+ * runner does not support keeps the value of the browser: other types of checks, sites of several files, and exercises
+ * with libraries, media or a fake API.
  *
  * @package    qtype_weblab
  * @copyright  2026 Boban Blagojević
@@ -36,14 +37,50 @@ class runner {
     public const RETRY_AFTER = 300;
 
     /**
-     * Whether a headless runner URL and secret are configured.
+     * Whether there is a runner to ask: its own URL and secret, or the connection key of CodeLab when the administrator
+     * allows its use.
      *
      * @return bool
      */
     public static function is_configured(): bool {
-        $url = trim((string) get_config('qtype_weblab', 'runnerurl'));
+        return self::connection() !== null;
+    }
+
+    /**
+     * The runner that is asked. The URL and secret of this plugin come first, then the connection key of tiny_codelab.
+     *
+     * @return array|null keys url, secret and site, or null when there is no runner
+     */
+    public static function connection(): ?array {
+        $url = rtrim(trim((string) get_config('qtype_weblab', 'runnerurl')), '/');
         $secret = trim((string) get_config('qtype_weblab', 'runnersecret'));
-        return $url !== '' && $secret !== '';
+        if ($url !== '' && $secret !== '') {
+            return ['url' => $url, 'secret' => $secret, 'site' => self::site_id()];
+        }
+        if (!get_config('qtype_weblab', 'usecodelabkey')) {
+            return null;
+        }
+        return self::decode_key((string) get_config('tiny_codelab', 'cloudkey'));
+    }
+
+    /**
+     * Read a connection key of CodeLab: base64 of a JSON object with url (wss://...), secret and site. A hosted runner
+     * finds the customer by the site of the key, which is not the identifier made from the address of this Moodle.
+     *
+     * @param string $key
+     * @return array|null keys url (https://...), secret and site, or null when the key cannot be used
+     */
+    public static function decode_key(string $key): ?array {
+        $data = json_decode((string) base64_decode(trim($key), true), true);
+        if (!is_array($data)) {
+            return null;
+        }
+        $part = fn(string $name): string => is_string($data[$name] ?? null) ? trim($data[$name]) : '';
+        // Only an encrypted address: the answers of the students go over the internet.
+        if (!preg_match('~^(?:wss|https)://(.+)$~i', rtrim($part('url'), '/'), $m) || $part('secret') === '') {
+            return null;
+        }
+        return ['url' => 'https://' . $m[1], 'secret' => $part('secret'), 'site' => $part('site') ?: self::site_id()];
     }
 
     /**
@@ -150,7 +187,8 @@ class runner {
      * @return array|null observations by check index, or null when unavailable/failed
      */
     public static function measure(array $files, array $probes): ?array {
-        if (empty($probes) || !self::is_configured()) {
+        $connection = self::connection();
+        if (empty($probes) || $connection === null) {
             return null;
         }
         $body = json_encode(['files' => (object) $files, 'probes' => (object) $probes]);
@@ -158,12 +196,12 @@ class runner {
             return null;
         }
         $cache = \cache::make('qtype_weblab', 'observations');
-        $key = sha1(trim((string) get_config('qtype_weblab', 'runnerurl')) . "\n" . $body);
+        $key = sha1($connection['url'] . "\n" . $body);
         $known = $cache->get($key);
         if (is_array($known) && ($known['measured'] !== null || $known['time'] > time() - self::RETRY_AFTER)) {
             return $known['measured'];
         }
-        $measured = self::request($body);
+        $measured = self::request($body, $connection);
         $cache->set($key, ['time' => time(), 'measured' => $measured]);
         return $measured;
     }
@@ -172,20 +210,19 @@ class runner {
      * Send one signed request to the runner.
      *
      * @param string $body JSON request body
+     * @param array $connection keys url, secret and site
      * @return array|null observations by check index, or null when the runner is not available or refused the request
      */
-    private static function request(string $body): ?array {
+    private static function request(string $body, array $connection): ?array {
         global $CFG;
         require_once($CFG->libdir . '/filelib.php');
-        $base = rtrim(trim((string) get_config('qtype_weblab', 'runnerurl')), '/');
-        $secret = trim((string) get_config('qtype_weblab', 'runnersecret'));
         $timeout = max(3, min(60, (int) (get_config('qtype_weblab', 'runnertimeout') ?: 15)));
         $nonce = bin2hex(random_bytes(16));
-        $headers = self::sign($body, $secret, self::site_id(), time(), $nonce);
+        $headers = self::sign($body, $connection['secret'], $connection['site'], time(), $nonce);
 
         $curl = new \curl();
         $curl->setHeader($headers);
-        $response = $curl->post($base . '/weblab/probe', $body, [
+        $response = $curl->post($connection['url'] . '/weblab/probe', $body, [
             'CURLOPT_TIMEOUT' => $timeout,
             'CURLOPT_CONNECTTIMEOUT' => min(5, $timeout),
         ]);

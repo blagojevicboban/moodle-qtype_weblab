@@ -45,4 +45,10 @@ if ($ADMIN->fulltree) {
         '15',
         PARAM_INT
     ));
+    $settings->add(new admin_setting_configcheckbox(
+        'qtype_weblab/usecodelabkey',
+        new lang_string('usecodelabkey', 'qtype_weblab'),
+        new lang_string('usecodelabkey_desc', 'qtype_weblab'),
+        0
+    ));
 }
