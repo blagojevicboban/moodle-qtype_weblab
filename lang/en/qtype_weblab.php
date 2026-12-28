@@ -31,6 +31,7 @@ $string['a11y_table_headers'] = 'every table has header cells (th)';
 $string['allpages'] = 'every page';
 $string['area_local'] = 'localStorage';
 $string['area_session'] = 'sessionStorage';
+$string['attributemissing'] = 'no attribute {$a}';
 $string['browsernote'] = 'Checks marked "Browser" are measured in your browser and do not count towards the mark.';
 $string['builder_add'] = 'Add check';
 $string['builder_addtype'] = 'Type of the new check';

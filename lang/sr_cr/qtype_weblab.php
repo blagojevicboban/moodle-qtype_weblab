@@ -31,6 +31,7 @@ $string['a11y_table_headers'] = 'свака табела има ћелије з�
 $string['allpages'] = 'све странице';
 $string['area_local'] = 'localStorage';
 $string['area_session'] = 'sessionStorage';
+$string['attributemissing'] = 'нема атрибута {$a}';
 $string['browsernote'] = 'Провере означене са "Прегледач" мери твој прегледач и оне не утичу на оцену.';
 $string['builder_add'] = 'Додај проверу';
 $string['builder_addtype'] = 'Врста нове провере';

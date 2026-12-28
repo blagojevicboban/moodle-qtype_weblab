@@ -435,7 +435,8 @@ class verifier {
                 return [$ok, (string) $n];
             case 'dom_text':
                 $values = array_map(fn($e) => css::squash($e->textContent), $this->select($a['selector']));
-                return [self::match_values($values, (string) $a['expected'], $a), (string) count($values)];
+                $passed = self::match_values($values, (string) $a['expected'], $a);
+                return [$passed, $passed || !$values ? (string) count($values) : self::shown_values($values, $a)];
             case 'dom_attr':
                 return $this->check_attribute($a);
             case 'a11y_check':
@@ -641,14 +642,29 @@ class verifier {
         }
         if (!isset($a['expected'])) {
             $missing = count(array_filter($elements, fn($e) => trim($e->getAttribute($name)) === ''));
-            return [$missing === 0, (string) $missing];
+            return [$missing === 0, $missing ? get_string('attributemissing', 'qtype_weblab', $name) : '0'];
         }
         $values = array_map(fn($e) => $e->hasAttribute($name) ? $e->getAttribute($name) : null, $elements);
         $values = array_values(array_filter($values, fn($v) => $v !== null));
-        if (!empty($a['all']) && count($values) < count($elements)) {
-            return [false, (string) count($elements)];
+        if (!$values || (!empty($a['all']) && count($values) < count($elements))) {
+            return [false, get_string('attributemissing', 'qtype_weblab', $name)];
         }
-        return [self::match_values($values, (string) $a['expected'], $a), (string) count($elements)];
+        $passed = self::match_values($values, (string) $a['expected'], $a);
+        return [$passed, $passed ? (string) count($elements) : self::shown_values($values, $a)];
+    }
+
+    /**
+     * The values that do not match, for the feedback: at most three different ones, each in quotation marks.
+     *
+     * @param string[] $values
+     * @param array $a the check
+     * @return string
+     */
+    private static function shown_values(array $values, array $a): string {
+        $wrong = array_filter($values, fn($v) => !self::match_one((string) $v, (string) $a['expected'], $a));
+        $wrong = array_values(array_unique(array_map(fn($v) => css::squash((string) $v), $wrong)));
+        $shown = array_map(fn($v) => '"' . shorten_text($v, 60, true) . '"', array_slice($wrong, 0, 3));
+        return implode(', ', $shown) . (count($wrong) > 3 ? ', ...' : '');
     }
 
     /**

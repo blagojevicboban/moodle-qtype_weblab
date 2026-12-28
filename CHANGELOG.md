@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1 (2026122800), 2026-12-28
+
+- Fixed: the feedback of a failed check of an attribute or a text shows the value found (or that the attribute is missing), not the number of elements.
+
 ## 0.11.0 (2026122701), 2026-12-27
 
 - Optional headless runner (Site administration, Plugins, Question types, WebLab): the administrator can set the address

@@ -120,6 +120,23 @@ nav  >  a:hover, .card { color: var(--accent) !important; }
     }
 
     /**
+     * A failed check of an attribute or a text says what was found, not how many elements there are.
+     */
+    public function test_found_values(): void {
+        $verifier = new verifier(['html' => '<a href="http://x.test">One</a><a>Two</a><p title="">Three</p>']);
+        $found = fn(array $a) => $verifier->check($a)[1];
+        $href = ['type' => 'dom_attr', 'selector' => 'a', 'attribute' => 'href'];
+        $this->assertSame('"http://x.test"', $found($href + ['expected' => 'https://moodle.org']));
+        $this->assertSame('no attribute href', $found($href));
+        $this->assertSame('no attribute href', $found($href + ['expected' => 'http://x.test', 'all' => true]));
+        $this->assertSame('no attribute href', $found(['selector' => 'p', 'expected' => 'x'] + $href));
+        $this->assertSame('""', $found(['type' => 'dom_attr', 'selector' => 'p', 'attribute' => 'title', 'expected' => 'x']));
+        $this->assertSame('"One", "Two"', $found(['type' => 'dom_text', 'selector' => 'a', 'expected' => 'Three']));
+        $this->assertSame('"Two"', $found(['type' => 'dom_text', 'selector' => 'a', 'expected' => 'One', 'all' => true]));
+        $this->assertSame('0', $found(['type' => 'dom_text', 'selector' => 'h1', 'expected' => 'One']));
+    }
+
+    /**
      * Accessibility rules.
      */
     public function test_a11y(): void {

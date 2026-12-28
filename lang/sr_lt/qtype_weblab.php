@@ -31,6 +31,7 @@ $string['a11y_table_headers'] = 'svaka tabela ima ćelije zaglavlja (th)';
 $string['allpages'] = 'sve stranice';
 $string['area_local'] = 'localStorage';
 $string['area_session'] = 'sessionStorage';
+$string['attributemissing'] = 'nema atributa {$a}';
 $string['browsernote'] = 'Provere označene sa "Pregledač" meri tvoj pregledač i one ne utiču na ocenu.';
 $string['builder_add'] = 'Dodaj proveru';
 $string['builder_addtype'] = 'Vrsta nove provere';
