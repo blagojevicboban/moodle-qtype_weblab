@@ -63,6 +63,15 @@ class qtype_weblab_edit_form extends question_edit_form {
         $mform->setType('config', PARAM_RAW);
         $mform->setDefault('config', self::DEFAULT_CONFIG);
         $mform->addHelpButton('config', 'config', 'qtype_weblab');
+
+        $mform->addElement(
+            'advcheckbox',
+            'aihints',
+            get_string('aihints', 'qtype_weblab'),
+            get_string('aihints_desc', 'qtype_weblab')
+        );
+        $mform->addHelpButton('aihints', 'aihints', 'qtype_weblab');
+        $mform->setDefault('aihints', 0);
     }
 
     /**

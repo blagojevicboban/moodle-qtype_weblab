@@ -39,6 +39,9 @@ class qtype_weblab_renderer extends qtype_renderer {
      * @return string
      */
     public function formulation_and_controls(question_attempt $qa, question_display_options $options): string {
+        if (class_exists('\\local_labtutor\\local\\question')) {
+            \local_labtutor\local\question::mount($this->page, $qa, $options, 'weblab', ['lang' => 'HTML, CSS and JavaScript']);
+        }
         $question = $qa->get_question();
         $start = $question->get_start_files();
         $containerid = 'qtype-weblab-' . $qa->get_outer_question_div_unique_id();

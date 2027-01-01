@@ -41,7 +41,7 @@ class backup_qtype_weblab_plugin extends backup_qtype_plugin {
         $pluginwrapper = new backup_nested_element($this->get_recommended_name());
         $plugin->add_child($pluginwrapper);
 
-        $weblab = new backup_nested_element('weblab', ['id'], ['config']);
+        $weblab = new backup_nested_element('weblab', ['id'], ['config', 'aihints']);
         $pluginwrapper->add_child($weblab);
 
         $weblab->set_source_table('qtype_weblab_options', ['questionid' => backup::VAR_PARENTID]);

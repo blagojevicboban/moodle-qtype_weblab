@@ -47,6 +47,9 @@ class qtype_weblab_question extends question_graded_automatically {
     /** @var string weblab-v1 JSON: starting files, tabs, viewport, libraries and checks. */
     public $config = '';
 
+    /** @var int|bool May students ask the Lab Tutor for hints on this question. */
+    public $aihints = 0;
+
     /** @var string[] The files of a response. */
     public const FILES = ['html', 'css', 'js'];
 
