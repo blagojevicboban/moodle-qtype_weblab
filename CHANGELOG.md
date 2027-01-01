@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0 (2027010100), 2027-01-01
+
+- Graduated from beta to `MATURITY_STABLE` (1.0.0) alongside `filter_weblab` 1.0.0.
+
 ## 0.12.0 (2026122801), 2026-12-28
 
 - New setting "Use the connection key of CodeLab" (off by default): when this plugin has no runner address and secret of
